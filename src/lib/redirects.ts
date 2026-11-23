@@ -68,6 +68,7 @@ export const EXACT_REDIRECTS: Record<string, string> = {
   "/how-to-book-kiswah-factory-appointment": "/v/best-places-visit-makkah-madinah-ziyarat",
   "/famous-places-to-visit-in-makkah-and-madinah": "/v/best-places-visit-makkah-madinah-ziyarat",
   "/how-to-perform-umrah": "/v/step-by-step-guide-how-to-perform-umrah",
+  "/v/umrah-packages-from-london": "/umrah",
 };
 
 /**
@@ -118,6 +119,19 @@ export function getLegacyRedirect(rawPath: string): string | null {
 
   // Trip tag fallbacks
   if (lower.startsWith("/trip-tag")) {
+    return "/umrah";
+  }
+
+  // Legacy /blog/:slug routes -> redirect to canonical /v/:slug
+  if (lower.startsWith("/blog/") && lower.length > 6) {
+    const blogSlug = lower.replace("/blog/", "").trim();
+    if (blogSlug) {
+      return `/v/${blogSlug}`;
+    }
+  }
+
+  // Old database CUID IDs (e.g. /v/cmpgxqsbm000114dpublff065)
+  if (/^\/v\/c[a-z0-9]{20,30}$/i.test(path)) {
     return "/umrah";
   }
 
