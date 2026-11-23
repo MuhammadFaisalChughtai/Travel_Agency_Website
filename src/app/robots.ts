@@ -5,7 +5,27 @@ export const dynamic = 'force-dynamic';
 
 export default function robots(): MetadataRoute.Robots {
   const headersList = headers();
-  const host = headersList.get("x-forwarded-host") || headersList.get("host") || "";
+  const host = (headersList.get("x-forwarded-host") || headersList.get("host") || "").toLowerCase();
+
+  // If request is made to any internal service/API/admin subdomains, completely disallow crawling
+  const isServiceSubdomain =
+    host.startsWith("cdn.") ||
+    host.startsWith("crm.") ||
+    host.startsWith("api.") ||
+    host.startsWith("n8n.") ||
+    host.includes("cdn.terrifictravel.co.uk") ||
+    host.includes("crm.terrifictravel.co.uk") ||
+    host.includes("api.terrifictravel.co.uk") ||
+    host.includes("n8n.terrifictravel.co.uk");
+
+  if (isServiceSubdomain) {
+    return {
+      rules: {
+        userAgent: "*",
+        disallow: ["/"],
+      },
+    };
+  }
 
   if (host.includes("roadtoumrah")) {
     return {
@@ -15,6 +35,8 @@ export default function robots(): MetadataRoute.Robots {
         disallow: [
           "/admin",
           "/admin/",
+          "/api",
+          "/api/",
           "/login",
           "/forgot-password",
           "/reset-password"
@@ -31,6 +53,8 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/admin",
         "/admin/",
+        "/api",
+        "/api/",
         "/login",
         "/forgot-password",
         "/reset-password"
