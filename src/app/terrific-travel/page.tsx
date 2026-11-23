@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   title: "Terrific Travel Ltd | Holidays, Umrah & Flights from the UK",
   description:
     "Book unforgettable holidays, low-cost Umrah and Hajj packages, global flights, and premium transport with Terrific Travel Ltd. ATOL protected.",
+  alternates: {
+    canonical: "https://terrifictravel.co.uk",
+  },
   openGraph: {
     title: "Terrific Travel Ltd | Holidays, Umrah & Flights from the UK",
     description:

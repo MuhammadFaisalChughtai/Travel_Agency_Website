@@ -22,6 +22,9 @@ export const metadata: Metadata = {
   title: "Road To Umrah | Holidays, Umrah & Flights from the UK",
   description:
     "Book unforgettable holidays, low-cost Umrah and Hajj packages, global flights, and premium transport with Road To Umrah. ATOL protected.",
+  alternates: {
+    canonical: "https://roadtoumrah.co.uk",
+  },
   openGraph: {
     title: "Road To Umrah | Holidays, Umrah & Flights from the UK",
     description:

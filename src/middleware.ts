@@ -66,6 +66,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(legacyRedirect, request.url), 301);
   }
 
+  // Normalize trailing slashes (e.g. /flights/ -> /flights) to prevent duplicate crawled URLs in Google
+  if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
+    url.pathname = url.pathname.slice(0, -1);
+    return NextResponse.redirect(url, 308);
+  }
+
   // Rewrite based on domain
   if (hostname.includes("roadtoumrah")) {
     url.pathname = `/road-to-umrah${url.pathname === "/" ? "" : url.pathname}`;

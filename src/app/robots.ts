@@ -13,10 +13,12 @@ export default function robots(): MetadataRoute.Robots {
     host.startsWith("crm.") ||
     host.startsWith("api.") ||
     host.startsWith("n8n.") ||
+    host.startsWith("opensign.") ||
     host.includes("cdn.terrifictravel.co.uk") ||
     host.includes("crm.terrifictravel.co.uk") ||
     host.includes("api.terrifictravel.co.uk") ||
-    host.includes("n8n.terrifictravel.co.uk");
+    host.includes("n8n.terrifictravel.co.uk") ||
+    host.includes("opensign.terrifictravel.co.uk");
 
   if (isServiceSubdomain) {
     return {
@@ -39,7 +41,9 @@ export default function robots(): MetadataRoute.Robots {
           "/api/",
           "/login",
           "/forgot-password",
-          "/reset-password"
+          "/reset-password",
+          "/_next/static/media/",
+          "/*?*travolo*",
         ],
       },
       sitemap: "https://roadtoumrah.co.uk/sitemap.xml",
@@ -57,7 +61,9 @@ export default function robots(): MetadataRoute.Robots {
         "/api/",
         "/login",
         "/forgot-password",
-        "/reset-password"
+        "/reset-password",
+        "/_next/static/media/",
+        "/*?*travolo*",
       ],
     },
     sitemap: "https://terrifictravel.co.uk/sitemap.xml",
