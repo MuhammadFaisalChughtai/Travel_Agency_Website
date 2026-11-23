@@ -1,6 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { getBlogBySlug } from "@/lib/blogData";
 import { generatePackageSchema, generateFlightSchema, generateBlogSchema } from "@/lib/schemaGenerator";
 import {
   Calendar,
@@ -182,6 +183,19 @@ async function resolveItem(slug: string) {
         ...dbTransport,
         features: parseArr(dbTransport.features),
         itemType: "transport",
+      };
+    }
+  } catch (e) {}
+
+  // 6. Try Static Blog Data fallback
+  try {
+    const staticBlog = getBlogBySlug(slug);
+    if (staticBlog) {
+      return {
+        ...staticBlog,
+        isBlog: true,
+        itemType: "blog",
+        description: staticBlog.content,
       };
     }
   } catch (e) {}

@@ -69,6 +69,30 @@ export const EXACT_REDIRECTS: Record<string, string> = {
   "/famous-places-to-visit-in-makkah-and-madinah": "/v/best-places-visit-makkah-madinah-ziyarat",
   "/how-to-perform-umrah": "/v/step-by-step-guide-how-to-perform-umrah",
   "/v/umrah-packages-from-london": "/umrah",
+
+  // Legacy /blog/... URLs from previous WordPress blog structure that caused 5xx errors in Google Search Console
+  "/blog/how-to-perform-umrah-step-by-step-complete-guide-2026-2027": "/v/step-by-step-guide-how-to-perform-umrah",
+  "/how-to-perform-umrah-step-by-step-complete-guide-2026-2027": "/v/step-by-step-guide-how-to-perform-umrah",
+  "/blog/complete-makkah-ziyarat-distances-route-guide": "/v/best-places-visit-makkah-madinah-ziyarat",
+  "/complete-makkah-ziyarat-distances-route-guide": "/v/best-places-visit-makkah-madinah-ziyarat",
+  "/blog/taif-ziyarat-distances-route-overview": "/v/best-places-visit-makkah-madinah-ziyarat",
+  "/taif-ziyarat-distances-route-overview": "/v/best-places-visit-makkah-madinah-ziyarat",
+  "/blog/ultimate-madinah-ziyarat-places-guide": "/v/best-places-visit-makkah-madinah-ziyarat",
+  "/ultimate-madinah-ziyarat-places-guide": "/v/best-places-visit-makkah-madinah-ziyarat",
+  "/blog/a-complete-guide-to-performing-hajj-steps-and-insights": "/hajj",
+  "/a-complete-guide-to-performing-hajj-steps-and-insights": "/hajj",
+  "/blog/booking-hajj-from-nasuk-a-guide-for-british-passport-holders": "/hajj",
+  "/booking-hajj-from-nasuk-a-guide-for-british-passport-holders": "/hajj",
+  "/blog/understanding-the-difference-between-shifting-and-non-shifting-hajj-packages": "/hajj",
+  "/understanding-the-difference-between-shifting-and-non-shifting-hajj-packages": "/hajj",
+  "/blog/essential-travel-documents-saudi-arabia": "/visa",
+  "/essential-travel-documents-saudi-arabia": "/visa",
+  "/blog/saudi-stopover-transit-visa": "/visa",
+  "/saudi-stopover-transit-visa": "/visa",
+  "/blog/standard-airline-baggage-policies-2026": "/v/understanding-airline-baggage-allowances",
+  "/standard-airline-baggage-policies-2026": "/v/understanding-airline-baggage-allowances",
+  "/blog/a-complete-guide-to-umrah-everything-you-need-to-know-before-your-spiritual-journey": "/v/step-by-step-guide-how-to-perform-umrah",
+  "/a-complete-guide-to-umrah-everything-you-need-to-know-before-your-spiritual-journey": "/v/step-by-step-guide-how-to-perform-umrah",
 };
 
 /**
