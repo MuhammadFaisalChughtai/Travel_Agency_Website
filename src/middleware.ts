@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getLegacyRedirect } from "@/lib/redirects";
 
 export async function middleware(request: NextRequest) {
   // Get hostname (e.g., 'terrifictravelltd.com', 'roadtoumrah.co.uk')
@@ -57,6 +58,12 @@ export async function middleware(request: NextRequest) {
   // Support /flight as alias for /flights
   if (url.pathname === "/flight") {
     url.pathname = "/flights";
+  }
+
+  // Handle permanent redirects (301) for legacy / 404 URLs from Google Search Console
+  const legacyRedirect = getLegacyRedirect(url.pathname);
+  if (legacyRedirect) {
+    return NextResponse.redirect(new URL(legacyRedirect, request.url), 301);
   }
 
   // Rewrite based on domain
