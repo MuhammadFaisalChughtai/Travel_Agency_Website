@@ -37,7 +37,7 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Skip rewriting if the path is intended for admin, api, login, password recovery, or static uploads/certificates
+  // Skip rewriting if the path is intended for admin, api, login, password recovery, or static uploads/certificates/media
   if (
     url.pathname.startsWith("/admin") ||
     url.pathname.startsWith("/api") ||
@@ -46,7 +46,8 @@ export async function middleware(request: NextRequest) {
     url.pathname.startsWith("/forgot-password") ||
     url.pathname.startsWith("/reset-password") ||
     url.pathname.startsWith("/certificates") ||
-    url.pathname.startsWith("/uploads")
+    url.pathname.startsWith("/uploads") ||
+    url.pathname.match(/\.(mp4|webm|ogg|mov|m4v|png|jpg|jpeg|svg|webp|gif|ico|woff2?|ttf|eot)$/i)
   ) {
     return NextResponse.next({
       request: {
@@ -88,7 +89,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Skip all internal paths (_next) and static files, plus robots/sitemap and certificates/uploads
-    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|certificates/.*|uploads/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|pdf|ico|webmanifest)$).*)",
+    // Skip all internal paths (_next) and static files, plus robots/sitemap and certificates/uploads/media
+    "/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|certificates/.*|uploads/.*|.*\\.(?:svg|png|jpg|jpeg|gif|webp|pdf|ico|webmanifest|mp4|webm|ogg|mov|m4v|woff2?|ttf|eot)$).*)",
   ],
 };

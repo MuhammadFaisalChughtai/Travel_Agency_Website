@@ -101,8 +101,8 @@ export function HeroSection() {
   if (!currentSlide) return null;
 
   return (
-    <div className="relative min-h-[90vh] sm:min-h-[95vh] flex flex-col items-center justify-start overflow-x-clip bg-slate-950 group pt-32 pb-16">
-      {/* Background Video Banner */}
+    <div className="relative min-h-[90vh] sm:min-h-[95vh] flex flex-col items-center justify-start overflow-x-clip bg-slate-900 group pt-32 pb-16">
+      {/* Background Video Banner with Fallback Poster */}
       <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <video
           autoPlay
@@ -110,13 +110,20 @@ export function HeroSection() {
           loop
           playsInline
           preload="auto"
+          poster="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?ixlib=rb-4.0.3&auto=format&fit=crop&w=2074&q=80"
           className="w-full h-full object-cover"
           style={{ objectFit: "cover" }}
           ref={(el) => {
             if (el) {
               el.muted = true;
+              el.defaultMuted = true;
               el.play().catch(() => {});
             }
+          }}
+          onLoadedData={(e) => {
+            const v = e.currentTarget;
+            v.muted = true;
+            v.play().catch(() => {});
           }}
         >
           <source src="/terrific_travel_website_banner_loop_720p_web.mp4" type="video/mp4" />
@@ -124,15 +131,9 @@ export function HeroSection() {
           <source src="/uploads/terrific_travel_website_banner_loop_1080p.mp4" type="video/mp4" />
         </video>
 
-        {/* Enhanced High-Contrast Overlays to make the headline, writing, and form very prominent */}
-        {/* 1. Base Dark Wash */}
-        <div className="absolute inset-0 bg-black/45" />
-
-        {/* 2. Top-to-Bottom Directional Dark Gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/45 to-black/85" />
-
-        {/* 3. Subtle Dark Hero Vignette around the viewport edges */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_0%,rgba(0,0,0,0.75)_100%)]" />
+        {/* Subtle dark hero vignette overlay so video is clearly visible while text & form remain prominent */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/25 to-black/75" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.65)_100%)]" />
       </div>
 
       {/* Background Image Carousel (commented out in favor of video banner while preserving functionality)
@@ -178,9 +179,13 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.5 }}
-              className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-3 font-heading"
+              className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3 font-heading"
+              style={{ color: "#ffffff" }}
             >
-              <span className="text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] filter">
+              <span
+                className="drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
+                style={{ color: "#ffffff", textShadow: "0 2px 10px rgba(0,0,0,0.9)" }}
+              >
                 {currentSlide.title}
               </span>
             </motion.h1>
@@ -193,7 +198,8 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-xs sm:text-sm md:text-base text-slate-100 font-semibold mb-4 max-w-2xl text-balance drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"
+              className="text-xs sm:text-sm md:text-base font-semibold mb-4 max-w-2xl text-balance"
+              style={{ color: "#ffffff", textShadow: "0 2px 8px rgba(0,0,0,0.95)" }}
             >
               {currentSlide.subtitle}
             </motion.p>
