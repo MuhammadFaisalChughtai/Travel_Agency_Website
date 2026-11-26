@@ -101,8 +101,8 @@ export function HeroSection() {
   if (!currentSlide) return null;
 
   return (
-    <div className="relative min-h-[90vh] sm:min-h-[95vh] flex flex-col items-center justify-start overflow-x-clip bg-slate-900 group pt-32 pb-16">
-      {/* Background Video Banner with Fallback Poster */}
+    <div className="relative min-h-[90vh] sm:min-h-[95vh] flex flex-col items-center justify-start overflow-x-clip bg-slate-100 group pt-32 pb-16">
+      {/* Background Video Banner (Preserved as requested; uncomment to enable)
       <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <video
           autoPlay
@@ -110,33 +110,18 @@ export function HeroSection() {
           loop
           playsInline
           preload="auto"
-          poster="https://images.unsplash.com/photo-1436491865332-7a61a109cc05?ixlib=rb-4.0.3&auto=format&fit=crop&w=2074&q=80"
           className="w-full h-full object-cover"
           style={{ objectFit: "cover" }}
-          ref={(el) => {
-            if (el) {
-              el.muted = true;
-              el.defaultMuted = true;
-              el.play().catch(() => {});
-            }
-          }}
-          onLoadedData={(e) => {
-            const v = e.currentTarget;
-            v.muted = true;
-            v.play().catch(() => {});
-          }}
         >
           <source src="/terrific_travel_website_banner_loop_720p_web.mp4" type="video/mp4" />
           <source src="/terrific_travel_website_banner_loop_1080p.mp4" type="video/mp4" />
           <source src="/uploads/terrific_travel_website_banner_loop_1080p.mp4" type="video/mp4" />
         </video>
-
-        {/* Subtle dark hero vignette overlay so video is clearly visible while text & form remain prominent */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/25 to-black/75" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgba(0,0,0,0.65)_100%)]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/70" />
       </div>
+      */}
 
-      {/* Background Image Carousel (commented out in favor of video banner while preserving functionality)
+      {/* Current Professional Background Image Carousel */}
       <AnimatePresence mode="wait">
         <motion.div
           key={currentSlide.id}
@@ -151,23 +136,25 @@ export function HeroSection() {
 
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-black/30 via-transparent to-black/70 pointer-events-none" />
 
+      {/* Manual Navigation Arrows (Visible on Hover) */}
       {activeCarouselSlides.length > 1 && (
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-40 flex justify-between px-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 hidden md:flex pointer-events-none">
           <button
             onClick={handlePrev}
             className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-colors border border-white/20 pointer-events-auto"
+            aria-label="Previous Slide"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <button
             onClick={handleNext}
             className="w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-white/20 transition-colors border border-white/20 pointer-events-auto"
+            aria-label="Next Slide"
           >
             <ChevronRight className="w-6 h-6" />
           </button>
         </div>
       )}
-      */}
 
       <div className="relative z-10 w-full max-w-7xl mx-auto px-6 lg:px-8 flex flex-col items-center text-center">
         {/* Dynamic Text Content */}
@@ -179,13 +166,9 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.5 }}
-              className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mb-3 font-heading"
-              style={{ color: "#ffffff" }}
+              className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white mb-3 font-heading"
             >
-              <span
-                className="drop-shadow-[0_4px_16px_rgba(0,0,0,0.95)]"
-                style={{ color: "#ffffff", textShadow: "0 2px 10px rgba(0,0,0,0.9)" }}
-              >
+              <span className="text-white drop-shadow-[0_4px_8px_rgba(0,0,0,0.6)]">
                 {currentSlide.title}
               </span>
             </motion.h1>
@@ -198,8 +181,7 @@ export function HeroSection() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-xs sm:text-sm md:text-base font-semibold mb-4 max-w-2xl text-balance"
-              style={{ color: "#ffffff", textShadow: "0 2px 8px rgba(0,0,0,0.95)" }}
+              className="text-xs sm:text-sm md:text-base text-slate-200/90 font-medium mb-4 max-w-2xl text-balance drop-shadow-md"
             >
               {currentSlide.subtitle}
             </motion.p>
@@ -214,7 +196,7 @@ export function HeroSection() {
           className="w-full max-w-6xl relative z-30 flex flex-col items-center mt-2"
         >
           {/* Tab Navigation following website theme */}
-          <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-1.5 sm:gap-2 bg-[#2d1b1b]/90 backdrop-blur-xl p-1.5 sm:p-2 rounded-2xl sm:rounded-full mb-4 border border-[#eed6c4]/50 shadow-[0_12px_40px_rgba(0,0,0,0.6)] w-full max-w-3xl">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-1.5 sm:gap-2 bg-[#382626]/85 backdrop-blur-md p-1.5 sm:p-2 rounded-2xl sm:rounded-full mb-4 border border-[#eed6c4]/40 shadow-2xl w-full max-w-3xl">
             {siteConfig.allowedTabs.includes("flight") && (
               <button
                 onClick={() => setActiveTab("flight")}
@@ -224,7 +206,8 @@ export function HeroSection() {
                     : "text-[#eed6c4] hover:bg-[#eed6c4]/15 hover:text-white"
                 }`}
               >
-Live Flight Deals              </button>
+                Live Flight Deals
+              </button>
             )}
             {siteConfig.allowedTabs.includes("umrah") && (
               <button
@@ -264,7 +247,7 @@ Live Flight Deals              </button>
             )}
           </div>
 
-          <div className="hero__transparent w-full transition-all duration-500 drop-shadow-[0_20px_40px_rgba(0,0,0,0.35)]">
+          <div className="hero__transparent w-full transition-all duration-500">
             {activeTab === "flight" && (
               <div className="w-full animate-in fade-in zoom-in-95 duration-300 relative z-30 pb-4">
                 <Suspense fallback={<div className="w-full h-32 bg-white/20 rounded-3xl animate-pulse" />}>
@@ -302,7 +285,7 @@ Live Flight Deals              </button>
           </div>
         </motion.div>
 
-        {/* Carousel Indicators (commented out while video banner plays, functionality preserved)
+        {/* Carousel Indicators */}
         {activeCarouselSlides.length > 1 && (
           <div className="mt-12 flex gap-3 z-20">
             {activeCarouselSlides.map((slide, idx) => (
@@ -319,7 +302,6 @@ Live Flight Deals              </button>
             ))}
           </div>
         )}
-        */}
       </div>
     </div>
   );
