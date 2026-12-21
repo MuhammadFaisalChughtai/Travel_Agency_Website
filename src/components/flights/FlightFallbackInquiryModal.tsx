@@ -366,7 +366,7 @@ ${form.message || "None"}
                 <PhoneInput
                   value={form.phone}
                   onChange={(val) => setForm((prev) => ({ ...prev, phone: val }))}
-                  required
+                  brand="tt"
                 />
               </div>
 
@@ -389,7 +389,8 @@ ${form.message || "None"}
 
               <MathChallenge
                 resetKey={resetMathKey}
-                onVerify={(isValid, data) => {
+                brand="tt"
+                onValidChange={(isValid, data) => {
                   setIsMathValid(isValid);
                   setChallengeData(data);
                 }}
