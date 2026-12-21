@@ -9,7 +9,10 @@ export type PackageCategoryKey =
 export interface PackageCategoryDefinition {
   key: PackageCategoryKey;
   slug: string;
+  umrahSlug?: string;
   shortLabel: string;
+  umrahShortLabel?: string;
+  adminLabel?: string;
   umrahLabel: string;
   holidayLabel: string;
   umrahSubtitle: string;
@@ -47,10 +50,13 @@ export const PACKAGE_CATEGORIES: PackageCategoryDefinition[] = [
   {
     key: "CHRISTMAS",
     slug: "christmas",
+    umrahSlug: "december",
     shortLabel: "Christmas",
-    umrahLabel: "Christmas Umrah Packages",
+    umrahShortLabel: "December",
+    adminLabel: "Christmas / Dec",
+    umrahLabel: "December Umrah Packages",
     holidayLabel: "Christmas Holiday Packages",
-    umrahSubtitle: "December & Festive Break",
+    umrahSubtitle: "December School Holidays",
     holidaySubtitle: "Festive & New Year Getaways",
   },
   {
@@ -81,7 +87,7 @@ export function normalizeCategoryKey(value?: string | null): PackageCategoryKey 
   if (!value) return null;
   const upper = value.trim().toUpperCase().replace(/[^A-Z]/g, "");
   if (upper === "RAMDHAN" || upper === "RAMAZAN") return "RAMADAN";
-  if (upper === "XMAS" || upper === "CRISTMAS" || upper === "CRSITMIS") return "CHRISTMAS";
+  if (upper === "XMAS" || upper === "CRISTMAS" || upper === "CRSITMIS" || upper === "DECEMBER" || upper === "DEC") return "CHRISTMAS";
   if (VALID_CATEGORY_KEYS.has(upper as PackageCategoryKey)) {
     return upper as PackageCategoryKey;
   }

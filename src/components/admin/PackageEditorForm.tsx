@@ -299,7 +299,7 @@ export function PackageEditorForm({ initialData }: { initialData?: any }) {
                 >
                   {isChecked ? "✓" : ""}
                 </span>
-                <span>{cat.shortLabel}</span>
+                <span>{cat.adminLabel || cat.shortLabel}</span>
               </label>
             );
           })}

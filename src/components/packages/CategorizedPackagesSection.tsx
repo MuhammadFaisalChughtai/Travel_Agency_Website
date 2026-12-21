@@ -9,6 +9,7 @@ import {
   Moon,
   Star,
   Calendar,
+  CalendarDays,
   Compass,
   RotateCcw,
   Award,
@@ -96,7 +97,12 @@ export function CategorizedPackagesSection({
     if (selectedCategory === "ALL") {
       url.searchParams.delete("category");
     } else {
-      url.searchParams.set("category", selectedCategory.toLowerCase());
+      const catMeta = getCategoryMeta(selectedCategory);
+      const querySlug =
+        mode === "UMRAH" && catMeta?.umrahSlug
+          ? catMeta.umrahSlug
+          : selectedCategory.toLowerCase();
+      url.searchParams.set("category", querySlug);
     }
     if (selectedStars === "ALL") {
       url.searchParams.delete("stars");
@@ -160,7 +166,12 @@ export function CategorizedPackagesSection({
   const activeCategoryMeta =
     selectedCategory !== "ALL" ? getCategoryMeta(selectedCategory) : null;
 
-  const seasonPrefix = activeCategoryMeta ? `${activeCategoryMeta.shortLabel} ` : "";
+  const activeDisplayShort = activeCategoryMeta
+    ? mode === "UMRAH" && activeCategoryMeta.umrahShortLabel
+      ? activeCategoryMeta.umrahShortLabel
+      : activeCategoryMeta.shortLabel
+    : "";
+  const seasonPrefix = activeDisplayShort ? `${activeDisplayShort} ` : "";
   const sectionBaseName = mode === "UMRAH" ? "Umrah Packages" : "Holiday Packages";
 
   const activePillClass = isRoad
@@ -232,12 +243,19 @@ export function CategorizedPackagesSection({
             </button>
 
             {PACKAGE_CATEGORIES.map((cat) => {
-              const Icon = CATEGORY_ICONS[cat.key];
+              const Icon =
+                mode === "UMRAH" && cat.key === "CHRISTMAS"
+                  ? CalendarDays
+                  : CATEGORY_ICONS[cat.key];
               const isActive = selectedCategory === cat.key;
+              const shortText =
+                mode === "UMRAH" && cat.umrahShortLabel
+                  ? cat.umrahShortLabel
+                  : cat.shortLabel;
               const label =
                 mode === "UMRAH"
-                  ? `${cat.shortLabel} Umrah`
-                  : `${cat.shortLabel} Holidays`;
+                  ? `${shortText} Umrah`
+                  : `${shortText} Holidays`;
               const count = categoryCounts[cat.key] || 0;
 
               return (

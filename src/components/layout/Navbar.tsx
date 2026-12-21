@@ -38,7 +38,7 @@ const navigation: NavItem[] = [
       { name: "All Umrah Packages", href: "/umrah" },
       ...PACKAGE_CATEGORIES.map((c) => ({
         name: c.umrahLabel,
-        href: `/umrah?category=${c.slug}`,
+        href: `/umrah?category=${c.umrahSlug || c.slug}`,
       })),
     ],
   },
