@@ -135,15 +135,20 @@ export function getCategoryMeta(key: PackageCategoryKey): PackageCategoryDefinit
 }
 
 /**
- * Returns explicit DB categories if set; otherwise infers sensible seasonal
- * categories from package title, slug, travelDates, destination, and type so
- * all existing packages are categorized immediately.
+ * Returns explicit DB categories if set; otherwise infers accurate seasonal
+ * categories from package title, slug, travelDates, destination, and type.
+ *
+ * Strictly isolates packages that explicitly mention a season/month so e.g.
+ * a "Summer Umrah" package never leaks into Eid/Winter/Christmas/Easter tabs.
  */
 export function getEffectivePackageCategories(pkg: {
+  id?: string | null;
   title?: string | null;
   slug?: string | null;
   destination?: string | null;
   travelDates?: string | null;
+  duration?: string | null;
+  stars?: number | null;
   type?: string | null;
   categories?: string | null;
 }): PackageCategoryKey[] {
@@ -152,101 +157,114 @@ export function getEffectivePackageCategories(pkg: {
     return explicit;
   }
 
-  const haystack = [
-    pkg.title || "",
-    pkg.slug || "",
-    pkg.travelDates || "",
-    pkg.destination || "",
-  ]
+  const titleAndSlug = [pkg.id || "", pkg.title || "", pkg.slug || ""]
     .join(" ")
     .toLowerCase();
+  const datesText = (pkg.travelDates || "").toLowerCase();
+  const destText = (pkg.destination || "").toLowerCase();
+  const combined = `${titleAndSlug} ${datesText}`;
 
-  const inferred = new Set<PackageCategoryKey>();
+  const explicitSeasonMatches = new Set<PackageCategoryKey>();
 
-  const isRamadanExplicit =
-    /\bramadan\b|\bramdhan\b|\bramazan\b|\bashra\b/.test(haystack);
-  const isEidExplicit = /\beid\b/.test(haystack);
-  const isEasterExplicit = /\beaster\b|\bapril\b|\bspring\b/.test(haystack);
-  const isChristmasExplicit =
-    /\bchristmas\b|\bxmas\b|\bdec\b|\bdecember\b|\bfestive\b/.test(haystack);
-  const isWinterExplicit =
-    /\bwinter\b|\bnov\b|\bnovember\b|\bjan\b|\bjanuary\b|\bfeb\b|\bfebruary\b|\biceland\b|\bnorthern lights\b|\bswiss\b|\balps\b|\bdubai\b/.test(
-      haystack
-    );
-  const isSummerExplicit =
-    /\bsummer\b|\bjun\b|\bjune\b|\bjul\b|\bjuly\b|\baug\b|\baugust\b|\bspain\b|\bgreece\b|\bsantorini\b|\bmykonos\b|\bbahamas\b|\bbali\b|\bmaldives\b|\bistanbul\b/.test(
-      haystack
-    );
-
-  if (isRamadanExplicit) {
-    inferred.add("RAMADAN");
-    inferred.add("EID");
+  // 1. Strict seasonal / month detection from title, slug, id, and travelDates
+  if (/\bramadan\b|\bramdhan\b|\bramazan\b|\bashra\b/.test(combined)) {
+    explicitSeasonMatches.add("RAMADAN");
   }
-  if (isEidExplicit) inferred.add("EID");
-  if (isEasterExplicit) inferred.add("EASTER");
-  if (isChristmasExplicit) {
-    inferred.add("CHRISTMAS");
-    inferred.add("WINTER");
+  if (/\beid\b|\bshawwal\b/.test(combined)) {
+    explicitSeasonMatches.add("EID");
   }
-  if (isWinterExplicit) inferred.add("WINTER");
-  if (isSummerExplicit) inferred.add("SUMMER");
+  if (/\beaster\b|\bapril\b|\bspring\b/.test(combined)) {
+    explicitSeasonMatches.add("EASTER");
+  }
+  if (/\bchristmas\b|\bxmas\b|\bfestive\b|\bdecember\b|\bdec\b|cmdec/.test(combined)) {
+    explicitSeasonMatches.add("CHRISTMAS");
+    explicitSeasonMatches.add("WINTER");
+  }
+  if (/\bwinter\b|\bnovember\b|\bnov\b|\bjanuary\b|\bjan\b|\bfebruary\b|\bfeb\b/.test(combined)) {
+    explicitSeasonMatches.add("WINTER");
+  }
+  if (/\bsummer\b|\bjune\b|\bjuly\b|\baugust\b|\baug\b|cmaug/.test(combined)) {
+    explicitSeasonMatches.add("SUMMER");
+  }
 
-  const isFlexible =
-    /\bflexible\b|\bthroughout\b|\byear[- ]?round\b|\ball year\b|\b2026\b|\b2027\b/.test(
-      haystack
-    ) || !(pkg.travelDates || "").trim();
+  // If the package explicitly belongs to specific season(s), return ONLY those!
+  if (explicitSeasonMatches.size > 0) {
+    return Array.from(explicitSeasonMatches);
+  }
 
-  const isUmrah =
-    pkg.type === "UMRAH" || pkg.type === "Cruise_Umrah";
+  // 2. For Holiday packages without explicit seasonal title, match by destination climate/type
+  const isHoliday = pkg.type === "HOLIDAY";
+  if (isHoliday) {
+    const holidayCats = new Set<PackageCategoryKey>();
+    if (/\biceland\b|\bnorthern lights\b|\bswiss\b|\balps\b|\bswitzerland\b/.test(`${titleAndSlug} ${destText}`)) {
+      holidayCats.add("WINTER");
+      holidayCats.add("CHRISTMAS");
+    }
+    if (/\bspain\b|\bcosta del sol\b|\bmalaga\b|\bgreece\b|\bsantorini\b|\bmykonos\b|\bbahamas\b|\bbali\b/.test(`${titleAndSlug} ${destText}`)) {
+      holidayCats.add("SUMMER");
+      holidayCats.add("EASTER");
+    }
+    if (/\bdubai\b|\bmaldives\b|\bnew york\b/.test(`${titleAndSlug} ${destText}`)) {
+      holidayCats.add("WINTER");
+      holidayCats.add("CHRISTMAS");
+      holidayCats.add("EID");
+    }
+    if (/\bistanbul\b|\bturkey\b/.test(`${titleAndSlug} ${destText}`)) {
+      holidayCats.add("EASTER");
+      holidayCats.add("SUMMER");
+      holidayCats.add("EID");
+      holidayCats.add("RAMADAN");
+    }
+    if (/\bsaudi\b|\bjeddah\b|\bmedina\b|\bmecca\b|\bmadinah\b|\bmakkah\b/.test(`${titleAndSlug} ${destText}`)) {
+      holidayCats.add("RAMADAN");
+      holidayCats.add("EID");
+      holidayCats.add("WINTER");
+      holidayCats.add("EASTER");
+    }
+    if (holidayCats.size > 0) {
+      return Array.from(holidayCats);
+    }
+    return ["EASTER", "SUMMER", "WINTER", "CHRISTMAS", "EID"];
+  }
 
-  // If package has flexible/year-round availability and wasn't locked exclusively to Ramadan
-  if (isFlexible && !isRamadanExplicit) {
-    if (isUmrah) {
-      // Flexible Umrah packages are bookable across all key seasons
-      inferred.add("EASTER");
-      inferred.add("SUMMER");
-      inferred.add("WINTER");
-      inferred.add("CHRISTMAS");
-      inferred.add("RAMADAN");
-      inferred.add("EID");
-    } else {
-      // Flexible Holiday packages
-      if (inferred.size === 0) {
-        inferred.add("EASTER");
-        inferred.add("SUMMER");
-        inferred.add("WINTER");
-        inferred.add("CHRISTMAS");
-        inferred.add("RAMADAN");
-        inferred.add("EID");
-      } else {
-        // Warm / year-round destinations are also great for Easter, Eid & Ramadan breaks
-        if (
-          /\bdubai\b|\bsaudi\b|\bjeddah\b|\bmedina\b|\bmecca\b|\bistanbul\b|\bmaldives\b|\bbali\b/.test(
-            haystack
-          )
-        ) {
-          inferred.add("EASTER");
-          inferred.add("EID");
-          inferred.add("RAMADAN");
-          inferred.add("WINTER");
-          inferred.add("CHRISTMAS");
-        } else {
-          inferred.add("EASTER");
-          inferred.add("EID");
-        }
-      }
+  // 3. For generic/flexible Umrah & Cruise Umrah packages (no specific season in title/slug)
+  // Categorize sensibly by package profile so each seasonal tab shows distinct, relevant offerings
+  const umrahCats = new Set<PackageCategoryKey>();
+  const stars = pkg.stars || 4;
+  const isFamily = /\bfamily\b|\b7[- ]?night|\b7[- ]?day|\b10[- ]?night|\b10[- ]?day/.test(titleAndSlug);
+  const isLongStay = /\b12[- ]?night|\b14[- ]?night|\b14[- ]?day|\b15[- ]?day|\b16[- ]?day|\b17[- ]?day/.test(titleAndSlug);
+  const isCruise = pkg.type === "Cruise_Umrah" || /\bcruise\b/.test(titleAndSlug);
+  const isLastMinuteOrCheap = /\blast[- ]?minute\b|\bcheap|\baffordable\b|\bbudget\b/.test(titleAndSlug);
+
+  if (isCruise) {
+    umrahCats.add("WINTER");
+    umrahCats.add("CHRISTMAS");
+    umrahCats.add("EASTER");
+    if (isLongStay) umrahCats.add("EID");
+  } else {
+    if (isFamily) {
+      umrahCats.add("EASTER");
+      umrahCats.add("SUMMER");
+    }
+    if (isLongStay || stars === 5) {
+      umrahCats.add("RAMADAN");
+      umrahCats.add("EID");
+    }
+    if (stars >= 4 && !isLastMinuteOrCheap) {
+      umrahCats.add("WINTER");
+      umrahCats.add("CHRISTMAS");
+    }
+    if (isLastMinuteOrCheap) {
+      umrahCats.add("EASTER");
+      umrahCats.add("WINTER");
     }
   }
 
-  // Fallback so no package is ever uncategorized
-  if (inferred.size === 0) {
-    inferred.add("EASTER");
-    inferred.add("SUMMER");
-    inferred.add("WINTER");
-    inferred.add("CHRISTMAS");
-    inferred.add("EID");
-    if (isUmrah) inferred.add("RAMADAN");
+  // Ensure every generic package belongs to at least one season
+  if (umrahCats.size === 0) {
+    umrahCats.add("EASTER");
+    umrahCats.add("WINTER");
   }
 
-  return Array.from(inferred);
+  return Array.from(umrahCats);
 }

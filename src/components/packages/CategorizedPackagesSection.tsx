@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import {
-  Sparkles,
+  LayoutGrid,
   Sun,
   Snowflake,
   Gift,
@@ -11,6 +11,7 @@ import {
   Calendar,
   Compass,
   RotateCcw,
+  Award,
 } from "lucide-react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -66,7 +67,7 @@ const CATEGORY_ICONS: Record<PackageCategoryKey, React.ComponentType<{ className
   WINTER: Snowflake,
   CHRISTMAS: Gift,
   RAMADAN: Moon,
-  EID: Sparkles,
+  EID: Award,
 };
 
 export function CategorizedPackagesSection({
@@ -209,15 +210,15 @@ export function CategorizedPackagesSection({
           </div>
 
           {/* Seasonal Category Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => setSelectedCategory("ALL")}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold border transition-all duration-200 ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${
                 selectedCategory === "ALL" ? activePillClass : inactivePillClass
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <LayoutGrid className="w-3.5 h-3.5" />
               <span>{mode === "UMRAH" ? "All Umrah" : "All Holidays"}</span>
               <span
                 className={`text-[10px] px-1.5 py-0.5 rounded-full ${
@@ -244,7 +245,7 @@ export function CategorizedPackagesSection({
                   key={cat.key}
                   type="button"
                   onClick={() => setSelectedCategory(cat.key)}
-                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs font-bold border transition-all duration-200 ${
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold border transition-all duration-200 ${
                     isActive ? activePillClass : inactivePillClass
                   }`}
                 >
