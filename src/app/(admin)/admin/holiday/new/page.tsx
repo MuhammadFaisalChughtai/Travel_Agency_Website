@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { PACKAGE_CATEGORIES, PackageCategoryKey } from "@/lib/packageCategories";
 
 export default function NewPackagePage() {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState<PackageCategoryKey[]>([]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,6 +30,7 @@ export default function NewPackagePage() {
       travelDates: formData.get("travelDates"),
       includedServices: JSON.stringify(servicesArray),
       images: JSON.stringify([formData.get("imageUrl")]),
+      categories: selectedCategories,
       availability: true,
     };
 
@@ -110,6 +113,41 @@ export default function NewPackagePage() {
               <label htmlFor="travelDates" className="block text-sm font-medium leading-6 text-slate-900">Travel Dates</label>
               <div className="mt-2">
                 <input type="text" name="travelDates" id="travelDates" placeholder="e.g. Oct 2026 - Mar 2027" required className="block w-full rounded-md border-0 py-1.5 text-slate-900 shadow-sm ring-1 ring-inset ring-slate-300 focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6 px-3" />
+              </div>
+            </div>
+
+            <div className="col-span-full">
+              <label className="block text-sm font-medium leading-6 text-slate-900 mb-2">
+                Seasonal &amp; Occasion Categories
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {PACKAGE_CATEGORIES.map((cat) => {
+                  const isChecked = selectedCategories.includes(cat.key);
+                  return (
+                    <label
+                      key={cat.key}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer ${
+                        isChecked
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-white text-slate-700 border-slate-300"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={isChecked}
+                        onChange={() =>
+                          setSelectedCategories((prev) =>
+                            prev.includes(cat.key)
+                              ? prev.filter((k) => k !== cat.key)
+                              : [...prev, cat.key]
+                          )
+                        }
+                        className="sr-only"
+                      />
+                      <span>{cat.shortLabel}</span>
+                    </label>
+                  );
+                })}
               </div>
             </div>
 

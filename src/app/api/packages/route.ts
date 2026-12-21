@@ -1,19 +1,49 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { ensurePackageCategoriesColumn } from "@/lib/ensurePackageCategoriesColumn";
+import {
+  getEffectivePackageCategories,
+  normalizeCategoryKey,
+  serializePackageCategories,
+} from "@/lib/packageCategories";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
+    await ensurePackageCategoriesColumn();
     const { searchParams } = new URL(request.url);
-    const type = searchParams.get("type"); // HOLIDAY, UMRAH, HAJJ
+    const type = searchParams.get("type"); // HOLIDAY, UMRAH, HAJJ, Cruise_Umrah
+    const categoryParam = searchParams.get("category");
+    const starsParam = searchParams.get("stars");
+
+    const whereClause: any = {};
+    if (type) whereClause.type = type;
+    if (starsParam) {
+      const parsedStars = parseInt(starsParam, 10);
+      if (!Number.isNaN(parsedStars)) {
+        whereClause.stars = parsedStars;
+      }
+    }
 
     const packages = await prisma.package.findMany({
-      where: type ? { type } : undefined,
+      where: Object.keys(whereClause).length > 0 ? whereClause : undefined,
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json(packages);
+    const normalizedCategory = normalizeCategoryKey(categoryParam);
+    const enriched = packages
+      .map((pkg) => ({
+        ...pkg,
+        effectiveCategories: getEffectivePackageCategories(pkg),
+      }))
+      .filter((pkg) =>
+        normalizedCategory
+          ? pkg.effectiveCategories.includes(normalizedCategory)
+          : true,
+      );
+
+    return NextResponse.json(enriched);
   } catch (error) {
     return NextResponse.json(
       { error: "Failed to fetch packages" },
@@ -32,6 +62,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    await ensurePackageCategoriesColumn();
     const body = await request.json();
 
     if (!body.title) {
@@ -70,6 +101,8 @@ export async function POST(request: Request) {
         images: body.images || "[]",
         travelDates: body.travelDates,
         availability: body.availability ?? true,
+        stars: body.stars ? parseInt(body.stars, 10) : 3,
+        categories: serializePackageCategories(body.categories),
       },
     });
     return NextResponse.json(newPackage, { status: 201 });

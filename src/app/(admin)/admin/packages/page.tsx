@@ -1,8 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { deletePackage } from "./actions";
 import { PackageEditorForm } from "@/components/admin/PackageEditorForm";
-
 import { Pagination } from "@/components/admin/Pagination";
+import { getEffectivePackageCategories, getCategoryMeta } from "@/lib/packageCategories";
+import { ensurePackageCategoriesColumn } from "@/lib/ensurePackageCategoriesColumn";
 
 const PAGE_SIZE = 10;
 
@@ -13,6 +14,8 @@ export default async function AdminPackagesPage({
 }) {
   const page = parseInt(searchParams.page || "1") || 1;
   const skip = (page - 1) * PAGE_SIZE;
+
+  await ensurePackageCategoriesColumn();
 
   const [packages, totalCount] = await Promise.all([
     prisma.package.findMany({
@@ -90,6 +93,9 @@ export default async function AdminPackagesPage({
                     Type
                   </th>
                   <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                    Categories
+                  </th>
+                  <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
                     Stars
                   </th>
                   <th className="px-3 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -144,6 +150,18 @@ export default async function AdminPackagesPage({
                         >
                           {typeLabel[pkg.type] || pkg.type}
                         </span>
+                      </td>
+                      <td className="px-3 py-4">
+                        <div className="flex flex-wrap gap-1 max-w-[200px]">
+                          {getEffectivePackageCategories(pkg).map((catKey) => (
+                            <span
+                              key={catKey}
+                              className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold border border-slate-200"
+                            >
+                              {getCategoryMeta(catKey)?.shortLabel || catKey}
+                            </span>
+                          ))}
+                        </div>
                       </td>
                       <td className="px-3 py-4 text-sm text-amber-500 font-bold">
                         {"★".repeat(pkg.stars || 3)}

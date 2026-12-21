@@ -38,6 +38,7 @@ model Package {
   availability     Boolean  @default(true)
   isSold           Boolean  @default(false)
   stars            Int?     @default(3)
+  categories       String?  @db.Text // JSON array of seasonal categories: EASTER, CHRISTMAS, WINTER, SUMMER, RAMADAN, EID
   // Pricing tiers
   priceQuad        Float?
   priceTriple      Float?

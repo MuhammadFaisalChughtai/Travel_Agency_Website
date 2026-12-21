@@ -4,6 +4,8 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { serializePackageCategories } from "@/lib/packageCategories";
+import { ensurePackageCategoriesColumn } from "@/lib/ensurePackageCategoriesColumn";
 
 async function requireAuth() {
   const session = await getServerSession(authOptions);
@@ -17,11 +19,13 @@ export async function deletePackage(id: string) {
   await prisma.package.delete({ where: { id } });
   revalidatePath("/admin/packages");
   revalidatePath("/umrah");
+  revalidatePath("/holiday");
   revalidatePath("/hajj");
 }
 
 export async function createPackage(formData: FormData) {
   await requireAuth();
+  await ensurePackageCategoriesColumn();
   const title = formData.get("title") as string;
   const type = (formData.get("type") as string) || "UMRAH";
   const stars = parseInt(formData.get("stars") as string) || 3;
@@ -31,6 +35,8 @@ export async function createPackage(formData: FormData) {
   const description = formData.get("description") as string;
   const image = formData.get("image") as string;
   const isSold = formData.get("isSold") === "true";
+  const categoriesRaw = formData.get("categories") as string;
+  const categories = serializePackageCategories(categoriesRaw);
   const metaTitle = formData.get("metaTitle") as string;
   const metaDescription = formData.get("metaDescription") as string;
   const metaKeywords = formData.get("metaKeywords") as string;
@@ -54,6 +60,7 @@ export async function createPackage(formData: FormData) {
       availability: true,
       isSold,
       stars,
+      categories,
       metaTitle,
       metaDescription,
       metaKeywords,
@@ -63,11 +70,13 @@ export async function createPackage(formData: FormData) {
 
   revalidatePath("/admin/packages");
   revalidatePath("/umrah");
+  revalidatePath("/holiday");
   revalidatePath("/hajj");
 }
 
 export async function updatePackage(id: string, formData: FormData) {
   await requireAuth();
+  await ensurePackageCategoriesColumn();
   const title = formData.get("title") as string;
   const type = (formData.get("type") as string) || "UMRAH";
   const stars = parseInt(formData.get("stars") as string) || 3;
@@ -77,6 +86,8 @@ export async function updatePackage(id: string, formData: FormData) {
   const description = formData.get("description") as string;
   const image = formData.get("image") as string;
   const isSold = formData.get("isSold") === "true";
+  const categoriesRaw = formData.get("categories") as string;
+  const categories = serializePackageCategories(categoriesRaw);
   const metaTitle = formData.get("metaTitle") as string;
   const metaDescription = formData.get("metaDescription") as string;
   const metaKeywords = formData.get("metaKeywords") as string;
@@ -94,6 +105,7 @@ export async function updatePackage(id: string, formData: FormData) {
     description,
     travelDates,
     stars,
+    categories,
     isSold,
     metaTitle,
     metaDescription,
@@ -109,5 +121,6 @@ export async function updatePackage(id: string, formData: FormData) {
 
   revalidatePath("/admin/packages");
   revalidatePath("/umrah");
+  revalidatePath("/holiday");
   revalidatePath("/hajj");
 }

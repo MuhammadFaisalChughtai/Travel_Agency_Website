@@ -5,7 +5,9 @@ import { HolidayBookingForm } from "@/components/holiday/HolidayBookingForm";
 import { HolidayInfoSection } from "@/components/holiday/HolidayInfoSection";
 import { HolidayBlogSection } from "@/components/holiday/HolidayBlogSection";
 import { FaqAccordion } from "@/components/holiday/FaqAccordion";
-import { PackageCarousel } from "@/components/umrah/PackageCarousel";
+import { CategorizedPackagesSection } from "@/components/packages/CategorizedPackagesSection";
+import { getEffectivePackageCategories } from "@/lib/packageCategories";
+import { ensurePackageCategoriesColumn } from "@/lib/ensurePackageCategoriesColumn";
 import { headers } from "next/headers";
 import { getSiteConfig, formatPrice } from "@/lib/siteConfig";
 
@@ -28,10 +30,16 @@ export const metadata: Metadata = {
 
 
 
-export default async function PackagesPage() {
+export default async function PackagesPage({
+  searchParams,
+}: {
+  searchParams?: { category?: string; stars?: string };
+}) {
   const headersList = headers();
   const domain = headersList.get("x-site-domain");
   const siteConfig = getSiteConfig(domain);
+
+  await ensurePackageCategoriesColumn();
 
   let packages = await prisma.package.findMany({
     where: { type: "HOLIDAY" },
@@ -55,6 +63,7 @@ export default async function PackagesPage() {
       detailsUrl: `/v/${pkg.slug || pkg.id}`,
       isSold: pkg.isSold,
       travelDates: pkg.travelDates,
+      categories: getEffectivePackageCategories(pkg),
     };
   });
 
@@ -99,11 +108,12 @@ export default async function PackagesPage() {
       <HolidayBookingForm />
 
       <div className="py-8 bg-[#f5f0eb]">
-        {/* Packages Carousel */}
-        <PackageCarousel
-          title="Featured Holiday Packages"
-          subtitle="Curated Escapes"
+        <CategorizedPackagesSection
+          mode="HOLIDAY"
+          theme="terrific"
           packages={formattedPackages}
+          initialCategory={searchParams?.category}
+          initialStars={searchParams?.stars}
         />
       </div>
 
