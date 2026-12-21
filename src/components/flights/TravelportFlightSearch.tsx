@@ -17,6 +17,10 @@ import {
 import { searchAirports, Airport } from "@/lib/airports";
 import { FlightSearchResultItem } from "@/lib/travelport";
 import { FlightResultsView } from "./FlightResultsView";
+import {
+  FlightFallbackInquiryModal,
+  FlightInquiryCriteria,
+} from "./FlightFallbackInquiryModal";
 
 export function TravelportFlightSearch({
   isHome = false,
@@ -70,6 +74,8 @@ export function TravelportFlightSearch({
   const [hasSearched, setHasSearched] = useState<boolean>(false);
   const [searchResults, setSearchResults] = useState<FlightSearchResultItem[]>([]);
   const [searchError, setSearchError] = useState<string>("");
+  const [showFallbackInquiry, setShowFallbackInquiry] = useState<boolean>(false);
+  const [fallbackCriteria, setFallbackCriteria] = useState<FlightInquiryCriteria | null>(null);
 
   const passengerDropdownRef = useRef<HTMLDivElement>(null);
   const airportDropdownRef = useRef<HTMLDivElement>(null);
@@ -215,6 +221,8 @@ export function TravelportFlightSearch({
       const currentMultiCityLegs = overrideParams?.multiCityLegs || multiCityLegs;
 
       setSearchError("");
+      setFallbackCriteria(null);
+      setShowFallbackInquiry(false);
       setIsSearching(true);
       setHasSearched(true);
       setSearchResults([]);
@@ -269,15 +277,50 @@ export function TravelportFlightSearch({
 
         const data = await res.json();
 
+        const buildCriteria = (reason: "api_error" | "no_flights"): FlightInquiryCriteria => ({
+          tripType: currentTripType,
+          origin: origin || currentOriginCode,
+          originCode: currentOriginCode,
+          destination: destination || currentDestinationCode,
+          destinationCode: currentDestinationCode,
+          departureDate: currentDepartureDate,
+          returnDate: currentReturnDate,
+          legs:
+            currentTripType === "multi-city"
+              ? currentMultiCityLegs.map((l) => ({
+                  from: l.from || l.fromCode,
+                  fromCode: l.fromCode,
+                  to: l.to || l.toCode,
+                  toCode: l.toCode,
+                  date: l.date,
+                }))
+              : undefined,
+          passengers: {
+            adults: currentAdults,
+            children: currentChildren,
+            infants: currentInfants,
+          },
+          cabin: currentCabin,
+          bags: currentBags,
+          reason,
+        });
+
         if (!res.ok || !data.success) {
-          throw new Error(data.error || data.message || "Failed to fetch flights.");
+          console.error("[Travelport API Fallback]", data.error || data.message);
+          setFallbackCriteria(buildCriteria("api_error"));
+          setShowFallbackInquiry(true);
+          setSearchError(
+            "We sincerely apologize — live flight fares are temporarily unavailable right now. Please complete the flight inquiry form and our specialists will contact you promptly with the best available rates."
+          );
+          return;
         }
 
         setSearchResults(data.flights || []);
         if (!data.flights || data.flights.length === 0) {
+          setFallbackCriteria(buildCriteria("no_flights"));
+          setShowFallbackInquiry(true);
           setSearchError(
-            data.message ||
-              "No flights were found for these exact dates and route. Please adjust your dates or contact our agents for offline specials."
+            "We apologize — no live online flights were found for these exact dates. Please submit the flight inquiry form and our agents will check exclusive offline fares for you."
           );
         }
 
@@ -290,7 +333,37 @@ export function TravelportFlightSearch({
         }, 150);
       } catch (err: any) {
         console.error("[Search Error]", err);
-        setSearchError(err.message || "An error occurred while searching flights.");
+        setFallbackCriteria({
+          tripType: currentTripType,
+          origin: origin || currentOriginCode,
+          originCode: currentOriginCode,
+          destination: destination || currentDestinationCode,
+          destinationCode: currentDestinationCode,
+          departureDate: currentDepartureDate,
+          returnDate: currentReturnDate,
+          legs:
+            currentTripType === "multi-city"
+              ? currentMultiCityLegs.map((l) => ({
+                  from: l.from || l.fromCode,
+                  fromCode: l.fromCode,
+                  to: l.to || l.toCode,
+                  toCode: l.toCode,
+                  date: l.date,
+                }))
+              : undefined,
+          passengers: {
+            adults: currentAdults,
+            children: currentChildren,
+            infants: currentInfants,
+          },
+          cabin: currentCabin,
+          bags: currentBags,
+          reason: "api_error",
+        });
+        setShowFallbackInquiry(true);
+        setSearchError(
+          "We sincerely apologize — live flight fares are temporarily unavailable right now. Please complete the flight inquiry form and our specialists will contact you promptly with the best available rates."
+        );
       } finally {
         setIsSearching(false);
       }
@@ -1100,14 +1173,32 @@ export function TravelportFlightSearch({
           </div>
         )}
 
-        {/* Error message */}
+        {/* Error / Apology Banner */}
         {searchError && (
-          <div className="mt-4 flex items-center gap-2.5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold">
-            <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-            <p className="flex-1">{searchError}</p>
+          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#fff3e4] border border-[#eed6c4] text-[#483434] rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold">
+            <div className="flex items-start sm:items-center gap-2.5 flex-1">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#6b4f4f] mt-0.5 sm:mt-0" />
+              <p className="flex-1">{searchError}</p>
+            </div>
+            {fallbackCriteria && (
+              <button
+                type="button"
+                onClick={() => setShowFallbackInquiry(true)}
+                className="shrink-0 px-4 py-2 rounded-lg bg-[#6b4f4f] hover:bg-[#483434] text-[#fff3e4] text-xs font-bold uppercase tracking-wider transition-colors"
+              >
+                Open Flight Inquiry Form
+              </button>
+            )}
           </div>
         )}
       </div>
+
+      {/* Automatic Flight Inquiry Modal when Travelport API fails or returns no flights */}
+      <FlightFallbackInquiryModal
+        isOpen={showFallbackInquiry}
+        onClose={() => setShowFallbackInquiry(false)}
+        criteria={fallbackCriteria}
+      />
 
       {/* ─── Search Results Section (Only rendered on dedicated flight view page) ─── */}
       {!isHome && (
