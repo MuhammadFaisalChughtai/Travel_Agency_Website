@@ -1,33 +1,62 @@
 import { prisma } from "@/lib/prisma";
-
 import { Pagination } from "@/components/admin/Pagination";
+import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
 
 const PAGE_SIZE = 10;
 
-export default async function AdminEnquiriesPage({ searchParams }: { searchParams: { page?: string } }) {
+export default async function AdminEnquiriesPage({
+  searchParams,
+}: {
+  searchParams: { page?: string; q?: string };
+}) {
   const page = parseInt(searchParams.page || "1") || 1;
   const skip = (page - 1) * PAGE_SIZE;
+  const rawQuery = (searchParams.q || "").trim();
+
+  const whereClause: any = {};
+  if (rawQuery) {
+    whereClause.OR = [
+      { name: { contains: rawQuery } },
+      { email: { contains: rawQuery } },
+      { phone: { contains: rawQuery } },
+      { type: { contains: rawQuery } },
+      { message: { contains: rawQuery } },
+      { tripDetails: { contains: rawQuery } },
+      { status: { contains: rawQuery } },
+    ];
+  }
 
   const [enquiries, totalEnquiries] = await Promise.all([
     prisma.enquiry.findMany({
+      where: whereClause,
       orderBy: { createdAt: "desc" },
       skip,
       take: PAGE_SIZE,
     }),
-    prisma.enquiry.count(),
+    prisma.enquiry.count({ where: whereClause }),
   ]);
 
   const totalPages = Math.ceil(totalEnquiries / PAGE_SIZE);
 
   return (
     <div>
-      <div className="sm:flex sm:items-center">
-        <div className="sm:flex-auto">
-          <h1 className="text-2xl font-bold font-heading text-slate-900">Enquiries</h1>
-          <p className="mt-2 text-sm text-slate-700">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold font-heading text-slate-900">
+            Enquiries{" "}
+            <span className="text-slate-400 font-normal text-base">
+              ({totalEnquiries})
+            </span>
+          </h1>
+          <p className="mt-1 text-sm text-slate-700">
             A list of all customer enquiries from the website including flight requests, package queries, and general messages.
           </p>
         </div>
+        <AdminSearchBar
+          basePath="/admin/enquiries"
+          initialQuery={rawQuery}
+          placeholder="Search by name, email, phone, type, or details..."
+        />
       </div>
 
       <div className="mt-8 flow-root">
@@ -90,14 +119,21 @@ export default async function AdminEnquiriesPage({ searchParams }: { searchParam
                   ))}
                   {enquiries.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-8 text-center text-sm text-slate-500">
-                        No enquiries found.
+                      <td colSpan={5} className="py-8 text-center text-sm text-slate-500">
+                        {rawQuery
+                          ? "No enquiries matched your search. Try a different name, email, phone, or keyword."
+                          : "No enquiries found."}
                       </td>
                     </tr>
                   )}
                 </tbody>
               </table>
-              <Pagination currentPage={page} totalPages={totalPages} basePath="/admin/enquiries" />
+              <Pagination
+                currentPage={page}
+                totalPages={totalPages}
+                basePath="/admin/enquiries"
+                queryParams={{ q: rawQuery || undefined }}
+              />
             </div>
           </div>
         </div>
