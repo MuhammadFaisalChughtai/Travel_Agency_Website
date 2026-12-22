@@ -5,25 +5,83 @@ import Image from "next/image";
 import Link from "next/link";
 import { Edit2, Plane, ArrowRight, RefreshCw, Trash2 } from "lucide-react";
 import { FlightEditorForm } from "@/components/admin/FlightEditorForm";
+import { FlightSearchBar } from "@/components/admin/FlightSearchBar";
 import { Pagination } from "@/components/admin/Pagination";
 
 const PAGE_SIZE = 10;
 
+function extractFlightSearchToken(rawQuery: string): string {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return "";
+
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      const parsed = new URL(trimmed);
+      const editId = parsed.searchParams.get("editId");
+      if (editId) return editId;
+      const destParam = parsed.searchParams.get("destination");
+      if (destParam) return destParam;
+      const segments = parsed.pathname.split("/").filter(Boolean);
+      if (segments.length > 0) {
+        return decodeURIComponent(segments[segments.length - 1]);
+      }
+    }
+  } catch {
+    // Not a full URL
+  }
+
+  if (trimmed.includes("/")) {
+    const cleanPath = trimmed.split(/[?#]/)[0];
+    const segments = cleanPath.split("/").filter(Boolean);
+    if (segments.length > 0) {
+      return decodeURIComponent(segments[segments.length - 1]);
+    }
+  }
+
+  return trimmed;
+}
+
 export default async function AdminFlightsPage({
   searchParams,
 }: {
-  searchParams: { editId?: string; page?: string };
+  searchParams: { editId?: string; page?: string; q?: string; trip?: string };
 }) {
   const page = parseInt(searchParams.page || "1") || 1;
   const skip = (page - 1) * PAGE_SIZE;
+  const rawQuery = (searchParams.q || "").trim();
+  const tripFilter = (searchParams.trip || "").trim();
+  const extractedToken = extractFlightSearchToken(rawQuery);
+
+  const whereClause: any = {};
+  if (tripFilter === "return") {
+    whereClause.isReturn = true;
+  } else if (tripFilter === "oneway") {
+    whereClause.isReturn = false;
+  }
+
+  if (rawQuery) {
+    const terms = Array.from(new Set([rawQuery, extractedToken].filter(Boolean)));
+    whereClause.OR = terms.flatMap((term) => [
+      { airline: { contains: term } },
+      { airlineCode: { contains: term } },
+      { departure: { contains: term } },
+      { departureCode: { contains: term } },
+      { destination: { contains: term } },
+      { destinationCode: { contains: term } },
+      { country: { contains: term } },
+      { slug: { contains: term } },
+      { id: { contains: term } },
+    ]);
+  }
 
   const [flights, totalFlights] = await Promise.all([
     prisma.flight.findMany({
+      where: whereClause,
       orderBy: { createdAt: "desc" },
       skip,
       take: PAGE_SIZE,
     }),
-    prisma.flight.count(),
+    prisma.flight.count({ where: whereClause }),
   ]);
 
   const totalPages = Math.ceil(totalFlights / PAGE_SIZE);
@@ -204,14 +262,18 @@ export default async function AdminFlightsPage({
       </div>
 
       {/* ── Regular Flight Deals ── */}
-      <div className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">
+      <div
+        id="flights-list"
+        className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden scroll-mt-6"
+      >
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <h2 className="text-lg font-bold text-slate-900 shrink-0">
             Flight Deals{" "}
             <span className="text-slate-400 font-normal text-sm">
               ({totalFlights})
             </span>
           </h2>
+          <FlightSearchBar initialQuery={rawQuery} initialTrip={tripFilter} />
         </div>
 
         <div className="overflow-x-auto">
@@ -266,6 +328,11 @@ export default async function AdminFlightsPage({
                         ({flight.destinationCode || "DXB"})
                       </span>
                     </div>
+                    {flight.slug && (
+                      <span className="block text-[11px] text-slate-400 font-mono truncate max-w-xs mt-0.5">
+                        /v/{flight.slug}
+                      </span>
+                    )}
                   </td>
                   <td className="px-3 py-4 text-sm">
                     {flight.isReturn ? (
@@ -326,12 +393,21 @@ export default async function AdminFlightsPage({
                   <td className="px-3 py-4 text-right pr-6">
                     <div className="flex items-center justify-end gap-4">
                       <Link
-                        href={`/admin/flights?editId=${flight.id}&page=${page}`}
+                        href={`/admin/flights?editId=${flight.id}&page=${page}${rawQuery ? `&q=${encodeURIComponent(rawQuery)}` : ""}${tripFilter ? `&trip=${encodeURIComponent(tripFilter)}` : ""}`}
                         className="text-blue-500 hover:text-blue-700 text-xs font-semibold flex items-center gap-1"
                       >
                         <Edit2 className="w-3.5 h-3.5" />
                         Edit
                       </Link>
+                      {flight.slug && (
+                        <a
+                          href={`/v/${flight.slug}`}
+                          target="_blank"
+                          className="text-indigo-600 hover:text-indigo-800 text-xs font-semibold"
+                        >
+                          Preview
+                        </a>
+                      )}
                       <form
                         action={async () => {
                           "use server";
@@ -356,7 +432,9 @@ export default async function AdminFlightsPage({
                     colSpan={6}
                     className="py-10 text-center text-sm text-slate-400"
                   >
-                    No flights added yet.
+                    {rawQuery || tripFilter
+                      ? "No flights matched your search. Try a different airline, destination, URL, or slug."
+                      : "No flights added yet."}
                   </td>
                 </tr>
               )}
@@ -366,6 +444,10 @@ export default async function AdminFlightsPage({
             currentPage={page}
             totalPages={totalPages}
             basePath="/admin/flights"
+            queryParams={{
+              q: rawQuery || undefined,
+              trip: tripFilter || undefined,
+            }}
           />
         </div>
       </div>
