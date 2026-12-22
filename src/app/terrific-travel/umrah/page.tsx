@@ -23,6 +23,9 @@ export const metadata: Metadata = {
       "Affordable Umrah packages from the UK for families, groups, and individuals. Our all-inclusive deals cover flights, hotels, visas, and transport.",
     url: "https://terrifictravel.co.uk/umrah",
   },
+  alternates: {
+    canonical: "https://terrifictravel.co.uk/umrah",
+  },
   twitter: {
     title: "Umrah Packages | Terrific Travel Ltd",
     description:

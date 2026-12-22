@@ -19,6 +19,9 @@ export const metadata: Metadata = {
     description: "Fulfill your sacred duty with peace of mind. Our luxury Hajj packages are carefully designed to provide comfort, guidance, and unwavering support.",
     url: "https://terrifictravel.co.uk/hajj",
   },
+  alternates: {
+    canonical: "https://terrifictravel.co.uk/hajj",
+  },
   twitter: {
     title: "Hajj Packages | Terrific Travel Ltd",
     description: "Fulfill your sacred duty with peace of mind. Our luxury Hajj packages are carefully designed to provide comfort, guidance, and unwavering support.",

@@ -20,7 +20,10 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Holiday Packages | Terrific Travel Ltd",
     description: "Discover the world's most breathtaking destinations. Handpicked luxury holiday experiences tailored just for you.",
-    url: "https://terrifictravel.co.uk/packages",
+    url: "https://terrifictravel.co.uk/holiday",
+  },
+  alternates: {
+    canonical: "https://terrifictravel.co.uk/holiday",
   },
   twitter: {
     title: "Holiday Packages | Terrific Travel Ltd",
