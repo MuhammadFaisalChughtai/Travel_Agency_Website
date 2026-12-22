@@ -54,7 +54,7 @@ export const EXACT_REDIRECTS: Record<string, string> = {
   "/destinations/nepal": "/holiday",
   "/destinations/annapurna-region": "/holiday",
   "/destinations/colombo-srilanka/inquires@terrifictravel.co.uk": "/holiday",
-  "/trip/taif-saudi-tour": "/v/taif-ziyarat-distances-route-overview",
+  "/trip/taif-saudi-tour": "/v/best-places-visit-makkah-madinah-ziyarat",
   "/trip/masjid-aqsa-package": "/holiday",
   "/destinations/saudi-arabia": "/umrah",
 
