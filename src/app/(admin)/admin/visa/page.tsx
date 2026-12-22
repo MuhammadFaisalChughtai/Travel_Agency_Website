@@ -2,19 +2,64 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Edit2, Trash2 } from "lucide-react";
 import { VisaEditorForm } from "@/components/admin/VisaEditorForm";
+import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
 import { deleteVisa } from "./actions";
+
+function extractSearchToken(rawQuery: string): string {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return "";
+
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      const parsed = new URL(trimmed);
+      const editId = parsed.searchParams.get("editId");
+      if (editId) return editId;
+      const segments = parsed.pathname.split("/").filter(Boolean);
+      if (segments.length > 0) {
+        return decodeURIComponent(segments[segments.length - 1]);
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  if (trimmed.includes("/")) {
+    const cleanPath = trimmed.split(/[?#]/)[0];
+    const segments = cleanPath.split("/").filter(Boolean);
+    if (segments.length > 0) {
+      return decodeURIComponent(segments[segments.length - 1]);
+    }
+  }
+
+  return trimmed;
+}
 
 export default async function AdminVisaPage({
   searchParams,
 }: {
-  searchParams: { editId?: string };
+  searchParams: { editId?: string; q?: string };
 }) {
+  const rawQuery = (searchParams.q || "").trim();
+  const extractedToken = extractSearchToken(rawQuery);
+
+  const whereClause: any = {};
+  if (rawQuery) {
+    const terms = Array.from(new Set([rawQuery, extractedToken].filter(Boolean)));
+    whereClause.OR = terms.flatMap((term) => [
+      { country: { contains: term } },
+      { visaType: { contains: term } },
+      { slug: { contains: term } },
+      { id: { contains: term } },
+    ]);
+  }
+
   const visas = await prisma?.visaService?.findMany({
+    where: whereClause,
     orderBy: { updatedAt: "desc" },
   });
 
   const visaToEdit = searchParams.editId
-    ? visas.find((v: any) => v.id === searchParams.editId)
+    ? await prisma.visaService.findUnique({ where: { id: searchParams.editId } })
     : undefined;
 
   return (
@@ -46,19 +91,30 @@ export default async function AdminVisaPage({
       </div>
 
       {/* Visas List */}
-      <div className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">
+      <div
+        id="visas-list"
+        className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden scroll-mt-6"
+      >
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <h2 className="text-lg font-bold text-slate-900 shrink-0">
             All Visas{" "}
             <span className="text-slate-400 font-normal text-sm">
               ({visas.length})
             </span>
           </h2>
+          <AdminSearchBar
+            basePath="/admin/visa"
+            anchorId="visas-list"
+            initialQuery={rawQuery}
+            placeholder="Search by country, visa type, or paste URL / slug..."
+          />
         </div>
 
         {visas.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">
-            No visa services found. Add your first visa service above.
+            {rawQuery
+              ? "No visa services matched your search. Try a different country, visa type, URL, or slug."
+              : "No visa services found. Add your first visa service above."}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -89,7 +145,12 @@ export default async function AdminVisaPage({
                     className="hover:bg-slate-50 transition-colors"
                   >
                     <td className="py-4 pl-6 pr-3 text-sm font-semibold text-slate-900">
-                      {visa.country}
+                      <div>{visa.country}</div>
+                      {visa.slug && (
+                        <span className="block text-[11px] text-slate-400 font-mono truncate max-w-xs">
+                          /v/{visa.slug}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-4 text-sm text-slate-600">
                       <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-slate-100 text-slate-600">
@@ -105,12 +166,21 @@ export default async function AdminVisaPage({
                     <td className="px-3 py-4 text-right pr-6">
                       <div className="flex items-center justify-end gap-4">
                         <Link
-                          href={`/admin/visa?editId=${visa.id}`}
+                          href={`/admin/visa?editId=${visa.id}${rawQuery ? `&q=${encodeURIComponent(rawQuery)}` : ""}`}
                           className="text-blue-500 hover:text-blue-700 text-xs font-semibold flex items-center gap-1"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                           Edit
                         </Link>
+                        {visa.slug && (
+                          <a
+                            href={`/v/${visa.slug}`}
+                            target="_blank"
+                            className="text-indigo-600 hover:text-indigo-800 text-xs font-semibold"
+                          >
+                            Preview
+                          </a>
+                        )}
                         <form
                           action={async () => {
                             "use server";
