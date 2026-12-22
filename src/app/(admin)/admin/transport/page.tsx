@@ -2,19 +2,64 @@ import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { Edit2, Trash2 } from "lucide-react";
 import { TransportEditorForm } from "@/components/admin/TransportEditorForm";
+import { AdminSearchBar } from "@/components/admin/AdminSearchBar";
 import { deleteTransport } from "./actions";
+
+function extractSearchToken(rawQuery: string): string {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return "";
+
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      const parsed = new URL(trimmed);
+      const editId = parsed.searchParams.get("editId");
+      if (editId) return editId;
+      const segments = parsed.pathname.split("/").filter(Boolean);
+      if (segments.length > 0) {
+        return decodeURIComponent(segments[segments.length - 1]);
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  if (trimmed.includes("/")) {
+    const cleanPath = trimmed.split(/[?#]/)[0];
+    const segments = cleanPath.split("/").filter(Boolean);
+    if (segments.length > 0) {
+      return decodeURIComponent(segments[segments.length - 1]);
+    }
+  }
+
+  return trimmed;
+}
 
 export default async function AdminTransportPage({
   searchParams,
 }: {
-  searchParams: { editId?: string };
+  searchParams: { editId?: string; q?: string };
 }) {
+  const rawQuery = (searchParams.q || "").trim();
+  const extractedToken = extractSearchToken(rawQuery);
+
+  const whereClause: any = {};
+  if (rawQuery) {
+    const terms = Array.from(new Set([rawQuery, extractedToken].filter(Boolean)));
+    whereClause.OR = terms.flatMap((term) => [
+      { vehicleType: { contains: term } },
+      { type: { contains: term } },
+      { slug: { contains: term } },
+      { id: { contains: term } },
+    ]);
+  }
+
   const transports = await prisma?.transportService?.findMany({
+    where: whereClause,
     orderBy: { updatedAt: "desc" },
   });
 
   const transportToEdit = searchParams.editId
-    ? transports.find((t: any) => t.id === searchParams.editId)
+    ? await prisma.transportService.findUnique({ where: { id: searchParams.editId } })
     : undefined;
 
   return (
@@ -46,19 +91,30 @@ export default async function AdminTransportPage({
       </div>
 
       {/* Transports List */}
-      <div className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">
+      <div
+        id="transports-list"
+        className="bg-white shadow-sm rounded-xl border border-slate-200 overflow-hidden scroll-mt-6"
+      >
+        <div className="px-6 py-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <h2 className="text-lg font-bold text-slate-900 shrink-0">
             All Transport Services{" "}
             <span className="text-slate-400 font-normal text-sm">
               ({transports.length})
             </span>
           </h2>
+          <AdminSearchBar
+            basePath="/admin/transport"
+            anchorId="transports-list"
+            initialQuery={rawQuery}
+            placeholder="Search by vehicle, service type, or paste URL / slug..."
+          />
         </div>
 
         {transports.length === 0 ? (
           <div className="py-16 text-center text-slate-400 text-sm">
-            No transport services found. Add your first transport service above.
+            {rawQuery
+              ? "No transport services matched your search. Try a different vehicle, service type, URL, or slug."
+              : "No transport services found. Add your first transport service above."}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -127,12 +183,21 @@ export default async function AdminTransportPage({
                     <td className="px-3 py-4 text-right pr-6">
                       <div className="flex items-center justify-end gap-4">
                         <Link
-                          href={`/admin/transport?editId=${transport.id}`}
+                          href={`/admin/transport?editId=${transport.id}${rawQuery ? `&q=${encodeURIComponent(rawQuery)}` : ""}`}
                           className="text-blue-500 hover:text-blue-700 text-xs font-semibold flex items-center gap-1"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                           Edit
                         </Link>
+                        {transport.slug && (
+                          <a
+                            href={`/v/${transport.slug}`}
+                            target="_blank"
+                            className="text-indigo-600 hover:text-indigo-800 text-xs font-semibold"
+                          >
+                            Preview
+                          </a>
+                        )}
                         <form
                           action={async () => {
                             "use server";
