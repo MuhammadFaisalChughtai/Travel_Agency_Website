@@ -8,7 +8,6 @@ import {
   Package,
   PlaneTakeoff,
   CreditCard,
-  MessageSquare,
   LogOut,
   Menu,
   X,
@@ -31,7 +30,6 @@ const navigation = [
   { name: "Marketing", href: "/admin/marketing", icon: Megaphone },
   { name: "SEO Autopilot", href: "/admin/marketing/keyword-generator", icon: Sparkles },
   { name: "Blogs", href: "/admin/blogs", icon: BookOpen },
-  { name: "Testimonials", href: "/admin/testimonials", icon: MessageSquare },
 ];
 
 function AdminSidebar() {
