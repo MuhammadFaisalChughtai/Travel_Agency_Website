@@ -19,6 +19,7 @@ import { HolidaysBookingForm } from "../holiday/HolidaysBookingForm";
 import { TransportBookingForm } from "../transport/TransportBookingForm";
 import { HajjBookingForm } from "../hajj/HajjBookingForm";
 import { useSiteConfig } from "@/components/SiteProvider";
+import type { HeroBannerItem } from "@/lib/heroBanners";
 
 const ALL_CAROUSEL_SLIDES = [
   {
@@ -59,14 +60,19 @@ const ALL_CAROUSEL_SLIDES = [
   },
 ];
 
-export function HeroSection() {
+export function HeroSection({ banners }: { banners?: HeroBannerItem[] } = {}) {
   const siteConfig = useSiteConfig();
 
+  const sourceSlides =
+    banners && banners.length > 0 ? banners : ALL_CAROUSEL_SLIDES;
+
   const activeCarouselSlides = useMemo(() => {
-    return ALL_CAROUSEL_SLIDES.filter((slide) =>
-      siteConfig.allowedTabs.includes(slide.tabId),
+    const filtered = sourceSlides.filter(
+      (slide) =>
+        slide.tabId === "all" || siteConfig.allowedTabs.includes(slide.tabId),
     );
-  }, [siteConfig.allowedTabs]);
+    return filtered.length > 0 ? filtered : sourceSlides;
+  }, [sourceSlides, siteConfig.allowedTabs]);
 
   const defaultTab = siteConfig.allowedTabs.includes("flight")
     ? "flight"
@@ -121,17 +127,38 @@ export function HeroSection() {
       </div>
       */}
 
-      {/* Current Professional Background Image Carousel */}
+      {/* Dynamic Background Image / Video Carousel */}
       <AnimatePresence mode="wait">
-        <motion.div
-          key={currentSlide.id}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 0.85, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.2, ease: "easeInOut" }}
-          className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url('${currentSlide.image}')` }}
-        />
+        {/\.(mp4|webm|ogg|mov)(\?|$)/i.test(currentSlide.image) ? (
+          <motion.div
+            key={currentSlide.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.9 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.8, ease: "easeInOut" }}
+            className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
+          >
+            <video
+              autoPlay
+              muted
+              loop
+              playsInline
+              className="w-full h-full object-cover"
+            >
+              <source src={currentSlide.image} />
+            </video>
+          </motion.div>
+        ) : (
+          <motion.div
+            key={currentSlide.id}
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 0.85, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.2, ease: "easeInOut" }}
+            className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
+            style={{ backgroundImage: `url('${currentSlide.image}')` }}
+          />
+        )}
       </AnimatePresence>
 
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-black/30 via-transparent to-black/70 pointer-events-none" />

@@ -5,6 +5,7 @@ import { TrendingFlightsSection } from "@/components/flights/TrendingFlightsSect
 import { FlightDealsSection } from "@/components/flights/FlightDealsSection";
 import { PackageCard } from "@/components/umrah/PackageCard";
 import { prisma } from "@/lib/prisma";
+import { getActiveHeroBanners, HeroBannerItem } from "@/lib/heroBanners";
 import { AirlineMarquee } from "@/components/home/AirlineMarquee";
 import { headers } from "next/headers";
 import { getSiteConfig, formatPrice } from "@/lib/siteConfig";
@@ -60,8 +61,10 @@ export default async function Home() {
   let latestBlogs: any[] = [];
 
   let allBlogs: any[] = [];
+  let heroBanners: HeroBannerItem[] = [];
 
   try {
+    heroBanners = await getActiveHeroBanners();
     if (siteConfig.allowedTabs.includes("flight")) {
       rawTrendingFlights = await (prisma as any).trendingFlight.findMany({
         orderBy: { createdAt: "desc" },
@@ -156,7 +159,7 @@ export default async function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <HeroSection />
+      <HeroSection banners={heroBanners} />
 
       {/* Trending Flights Section */}
       {siteConfig.allowedTabs.includes("flight") &&

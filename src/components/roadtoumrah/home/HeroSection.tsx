@@ -19,6 +19,7 @@ import { FlightBookingForm } from "../flights/FlightBookingForm";
 import { HolidaysBookingForm } from "../holiday/HolidaysBookingForm";
 import { HajjBookingForm } from "../hajj/HajjBookingForm";
 import { useSiteConfig } from "@/components/SiteProvider";
+import type { HeroBannerItem } from "@/lib/heroBanners";
 
 const ALL_CAROUSEL_SLIDES = [
   {
@@ -77,12 +78,19 @@ const ALL_CAROUSEL_SLIDES = [
   },
 ];
 
-export function HeroSection() {
+export function HeroSection({ banners }: { banners?: HeroBannerItem[] } = {}) {
   const siteConfig = useSiteConfig();
 
+  const sourceSlides =
+    banners && banners.length > 0 ? banners : ALL_CAROUSEL_SLIDES;
+
   const activeCarouselSlides = useMemo(() => {
-    return ALL_CAROUSEL_SLIDES.filter((slide) => siteConfig.allowedTabs.includes(slide.tabId));
-  }, [siteConfig.allowedTabs]);
+    const filtered = sourceSlides.filter(
+      (slide) =>
+        slide.tabId === "all" || siteConfig.allowedTabs.includes(slide.tabId),
+    );
+    return filtered.length > 0 ? filtered : sourceSlides;
+  }, [sourceSlides, siteConfig.allowedTabs]);
 
   const defaultTab = siteConfig.allowedTabs.includes("flight") ? "flight" : "umrah";
 

@@ -17,11 +17,13 @@ import {
   Car,
   Megaphone,
   Sparkles,
+  Image as ImageIcon,
 } from "lucide-react";
 import { SessionProvider, signOut } from "next-auth/react";
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: LayoutDashboard },
+  { name: "Banners", href: "/admin/banners", icon: ImageIcon },
   { name: "Packages", href: "/admin/packages", icon: Package },
   { name: "Flights", href: "/admin/flights", icon: PlaneTakeoff },
   { name: "Visa", href: "/admin/visa", icon: FileCheck },

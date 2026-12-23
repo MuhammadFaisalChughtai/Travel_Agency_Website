@@ -5,6 +5,7 @@ import { EssentialServicesSection } from "@/components/roadtoumrah/home/Essentia
 import { TrendingFlightsSection } from "@/components/roadtoumrah/flights/TrendingFlightsSection";
 import { PackageCard } from "@/components/roadtoumrah/umrah/PackageCard";
 import { prisma } from "@/lib/prisma";
+import { getActiveHeroBanners } from "@/lib/heroBanners";
 import { AirlineMarquee } from "@/components/roadtoumrah/home/AirlineMarquee";
 import { headers } from "next/headers";
 import { getSiteConfig, formatPrice } from "@/lib/siteConfig";
@@ -51,6 +52,8 @@ export default async function Home() {
   const headersList = headers();
   const domain = headersList.get("x-site-domain");
   const siteConfig = getSiteConfig(domain);
+
+  const heroBanners = await getActiveHeroBanners();
 
   const rawTrendingFlights = siteConfig.allowedTabs.includes("flight")
     ? await (prisma as any).trendingFlight.findMany({
@@ -141,7 +144,7 @@ export default async function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <HeroSection />
+      <HeroSection banners={heroBanners} />
 
       {/* Trending Flights Section */}
       {siteConfig.allowedTabs.includes("flight") &&

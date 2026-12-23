@@ -240,3 +240,15 @@ model SeoAutopilotLog {
   details     String?  @db.Text // Summary of changes made or error descriptions
   createdAt   DateTime @default(now())
 }
+
+model HeroBanner {
+  id        String   @id @default(cuid())
+  title     String
+  subtitle  String   @db.Text
+  image     String   @db.Text
+  tabId     String   @default("flight") // all, flight, holiday, umrah, hajj, visa
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
