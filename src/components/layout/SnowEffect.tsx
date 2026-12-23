@@ -16,46 +16,63 @@ interface Snowflake {
   rotationSpeed: number;
 }
 
-function drawSnowflake(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  size: number,
-  rotation: number,
-  opacity: number
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rotation);
-  ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`;
-  ctx.lineWidth = Math.max(0.8, size * 0.14);
-  ctx.lineCap = "round";
-  ctx.shadowColor = "rgba(100, 116, 139, 0.45)";
-  ctx.shadowBlur = 3;
+/**
+ * Pre-renders a single crisp 6-pointed snowflake sprite once on an offscreen canvas.
+ * Blitting a cached sprite with drawImage is ~100x faster than stroking paths with shadowBlur each frame.
+ */
+function createSnowflakeSprite(): HTMLCanvasElement {
+  const spriteSize = 32;
+  const half = spriteSize / 2;
+  const arm = 11;
 
-  // Draw 6-pointed symmetrical winter snowflake crystal
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -size);
+  const offscreen = document.createElement("canvas");
+  offscreen.width = spriteSize;
+  offscreen.height = spriteSize;
+  const octx = offscreen.getContext("2d");
+  if (!octx) return offscreen;
 
-    // Side crystalline branches along each arm
-    const branchStart = -size * 0.58;
-    const branchLen = size * 0.28;
-    ctx.moveTo(0, branchStart);
-    ctx.lineTo(-branchLen * 0.7, branchStart - branchLen * 0.7);
-    ctx.moveTo(0, branchStart);
-    ctx.lineTo(branchLen * 0.7, branchStart - branchLen * 0.7);
+  octx.translate(half, half);
+  octx.lineCap = "round";
 
-    ctx.stroke();
-    ctx.rotate(Math.PI / 3);
-  }
+  // Subtle darker outline pass (zero shadowBlur cost) so crystal is visible on both light & dark backgrounds
+  const drawArms = (color: string, width: number) => {
+    octx.strokeStyle = color;
+    octx.lineWidth = width;
+    octx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const angle = (i * Math.PI) / 3;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
 
-  ctx.restore();
+      // Main arm
+      octx.moveTo(0, 0);
+      octx.lineTo(cos * arm, sin * arm);
+
+      // Side crystalline V-branches
+      const bx = cos * (arm * 0.58);
+      const by = sin * (arm * 0.58);
+      const bLen = arm * 0.3;
+
+      const leftAngle = angle - 0.7;
+      octx.moveTo(bx, by);
+      octx.lineTo(bx + Math.cos(leftAngle) * bLen, by + Math.sin(leftAngle) * bLen);
+
+      const rightAngle = angle + 0.7;
+      octx.moveTo(bx, by);
+      octx.lineTo(bx + Math.cos(rightAngle) * bLen, by + Math.sin(rightAngle) * bLen);
+    }
+    octx.stroke();
+  };
+
+  drawArms("rgba(100, 116, 139, 0.35)", 2.2);
+  drawArms("rgba(255, 255, 255, 0.95)", 1.2);
+
+  return offscreen;
 }
 
 /**
- * Pure winter snowfall overlay across all public website pages.
+ * Ultra-lightweight pure winter snowfall overlay across all public website pages.
+ * Uses a pre-rendered offscreen sprite for zero-lag GPU blitting.
  * Automatically turns off on January 5th (active Dec 1 – Jan 4).
  */
 export function SnowEffect() {
@@ -94,41 +111,38 @@ export function SnowEffect() {
 
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
+
+    const sprite = createSnowflakeSprite();
 
     let animationFrameId = 0;
     let width = window.innerWidth;
     let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      canvas.width = width;
+      canvas.height = height;
     };
 
     resize();
-    window.addEventListener("resize", resize);
+    window.addEventListener("resize", resize, { passive: true });
 
-    // Subtle flake count scaled to viewport width
-    const flakeCount = width < 640 ? 32 : width < 1024 ? 50 : 68;
+    // Light flake count for smooth zero-lag rendering
+    const flakeCount = width < 640 ? 22 : width < 1024 ? 32 : 42;
     const flakes: Snowflake[] = Array.from({ length: flakeCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      size: Math.random() * 5 + 3.5, // 3.5px to 8.5px radius delicate crystals
-      speedY: Math.random() * 0.75 + 0.35,
+      size: Math.random() * 10 + 10, // 10px to 20px crystal diameter
+      speedY: Math.random() * 0.7 + 0.35,
       speedX: (Math.random() - 0.5) * 0.25,
-      opacity: Math.random() * 0.45 + 0.4,
+      opacity: Math.random() * 0.45 + 0.45,
       swayOffset: Math.random() * Math.PI * 2,
       swaySpeed: Math.random() * 0.012 + 0.005,
       rotation: Math.random() * Math.PI * 2,
-      rotationSpeed: (Math.random() - 0.5) * 0.018,
+      rotationSpeed: (Math.random() - 0.5) * 0.015,
     }));
 
     let tick = 0;
@@ -141,21 +155,35 @@ export function SnowEffect() {
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
           f.y += f.speedY;
-          f.x += f.speedX + Math.sin(tick * f.swaySpeed + f.swayOffset) * 0.35;
+          f.x += f.speedX + Math.sin(tick * f.swaySpeed + f.swayOffset) * 0.3;
           f.rotation += f.rotationSpeed;
 
-          if (f.y > height + f.size * 2) {
-            f.y = -f.size * 2;
+          if (f.y > height + f.size) {
+            f.y = -f.size;
             f.x = Math.random() * width;
           }
-          if (f.x > width + f.size * 2) {
-            f.x = -f.size * 2;
-          } else if (f.x < -f.size * 2) {
-            f.x = width + f.size * 2;
+          if (f.x > width + f.size) {
+            f.x = -f.size;
+          } else if (f.x < -f.size) {
+            f.x = width + f.size;
           }
 
-          drawSnowflake(ctx, f.x, f.y, f.size, f.rotation, f.opacity);
+          ctx.globalAlpha = f.opacity;
+          ctx.setTransform(
+            Math.cos(f.rotation),
+            Math.sin(f.rotation),
+            -Math.sin(f.rotation),
+            Math.cos(f.rotation),
+            f.x,
+            f.y
+          );
+          const half = f.size / 2;
+          ctx.drawImage(sprite, -half, -half, f.size, f.size);
         }
+
+        // Reset transform & alpha once per frame
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
       }
 
       animationFrameId = window.requestAnimationFrame(render);
@@ -176,6 +204,7 @@ export function SnowEffect() {
       ref={canvasRef}
       aria-hidden="true"
       className="fixed inset-0 pointer-events-none z-[45]"
+      style={{ willChange: "transform" }}
     />
   );
 }
