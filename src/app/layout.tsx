@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import { GoogleAnalytics } from "@/components/layout/GoogleAnalytics";
+import { SnowEffect } from "@/components/layout/SnowEffect";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -63,6 +64,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         />
       </head>
       <body className={`${inter.variable} ${outfit.variable} font-sans`}>
+        <SnowEffect />
         {children}
         <GoogleAnalytics />
       </body>
