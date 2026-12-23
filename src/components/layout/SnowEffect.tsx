@@ -6,16 +6,56 @@ import { usePathname } from "next/navigation";
 interface Snowflake {
   x: number;
   y: number;
-  radius: number;
+  size: number;
   speedY: number;
   speedX: number;
   opacity: number;
   swayOffset: number;
   swaySpeed: number;
+  rotation: number;
+  rotationSpeed: number;
+}
+
+function drawSnowflake(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  rotation: number,
+  opacity: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.strokeStyle = `rgba(255, 255, 255, ${opacity})`;
+  ctx.lineWidth = Math.max(0.8, size * 0.14);
+  ctx.lineCap = "round";
+  ctx.shadowColor = "rgba(100, 116, 139, 0.45)";
+  ctx.shadowBlur = 3;
+
+  // Draw 6-pointed symmetrical winter snowflake crystal
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -size);
+
+    // Side crystalline branches along each arm
+    const branchStart = -size * 0.58;
+    const branchLen = size * 0.28;
+    ctx.moveTo(0, branchStart);
+    ctx.lineTo(-branchLen * 0.7, branchStart - branchLen * 0.7);
+    ctx.moveTo(0, branchStart);
+    ctx.lineTo(branchLen * 0.7, branchStart - branchLen * 0.7);
+
+    ctx.stroke();
+    ctx.rotate(Math.PI / 3);
+  }
+
+  ctx.restore();
 }
 
 /**
- * Subtle seasonal snowfall overlay across all public website pages.
+ * Pure winter snowfall overlay across all public website pages.
  * Automatically turns off on January 5th (active Dec 1 – Jan 4).
  */
 export function SnowEffect() {
@@ -32,7 +72,6 @@ export function SnowEffect() {
       return;
     }
 
-    // Respect user reduced-motion preference
     if (
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -78,16 +117,18 @@ export function SnowEffect() {
     window.addEventListener("resize", resize);
 
     // Subtle flake count scaled to viewport width
-    const flakeCount = width < 640 ? 45 : width < 1024 ? 70 : 95;
+    const flakeCount = width < 640 ? 32 : width < 1024 ? 50 : 68;
     const flakes: Snowflake[] = Array.from({ length: flakeCount }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      radius: Math.random() * 2.4 + 1.1,
-      speedY: Math.random() * 0.85 + 0.35,
-      speedX: (Math.random() - 0.5) * 0.3,
-      opacity: Math.random() * 0.5 + 0.35,
+      size: Math.random() * 5 + 3.5, // 3.5px to 8.5px radius delicate crystals
+      speedY: Math.random() * 0.75 + 0.35,
+      speedX: (Math.random() - 0.5) * 0.25,
+      opacity: Math.random() * 0.45 + 0.4,
       swayOffset: Math.random() * Math.PI * 2,
       swaySpeed: Math.random() * 0.012 + 0.005,
+      rotation: Math.random() * Math.PI * 2,
+      rotationSpeed: (Math.random() - 0.5) * 0.018,
     }));
 
     let tick = 0;
@@ -101,24 +142,19 @@ export function SnowEffect() {
           const f = flakes[i];
           f.y += f.speedY;
           f.x += f.speedX + Math.sin(tick * f.swaySpeed + f.swayOffset) * 0.35;
+          f.rotation += f.rotationSpeed;
 
-          if (f.y > height + f.radius) {
-            f.y = -f.radius;
+          if (f.y > height + f.size * 2) {
+            f.y = -f.size * 2;
             f.x = Math.random() * width;
           }
-          if (f.x > width + f.radius) {
-            f.x = -f.radius;
-          } else if (f.x < -f.radius) {
-            f.x = width + f.radius;
+          if (f.x > width + f.size * 2) {
+            f.x = -f.size * 2;
+          } else if (f.x < -f.size * 2) {
+            f.x = width + f.size * 2;
           }
 
-          // Soft shadow so flakes remain delicately visible on both dark heroes and light sections
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
-          ctx.shadowColor = "rgba(148, 163, 184, 0.45)";
-          ctx.shadowBlur = 3;
-          ctx.fill();
+          drawSnowflake(ctx, f.x, f.y, f.size, f.rotation, f.opacity);
         }
       }
 
