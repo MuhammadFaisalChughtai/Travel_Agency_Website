@@ -123,25 +123,41 @@ export function HeroSection({ banners }: { banners?: HeroBannerItem[] } = {}) {
 
   return (
     <div className="relative min-h-[90vh] sm:min-h-[95vh] flex flex-col items-center justify-start overflow-hidden bg-slate-100 group pt-32 pb-16">
-      {/* Background Image Carousel */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentSlide.id}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 0.85, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 1.2, ease: "easeInOut" }}
-          className="absolute inset-0 z-0"
-        >
-          <Image
-            src={currentSlide.image}
-            alt={currentSlide.title}
-            fill
-            priority
-            className="object-cover object-center"
-          />
-        </motion.div>
-      </AnimatePresence>
+      {/* Background Image / Video Carousel (Swipe Left) */}
+      <div className="absolute inset-0 z-0 overflow-hidden bg-slate-900 pointer-events-none">
+        <AnimatePresence initial={false}>
+          {/\.(mp4|webm|ogg|mov)(\?|$)/i.test(currentSlide.image) ? (
+            <motion.div
+              key={currentSlide.id}
+              initial={{ x: "100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute inset-0 overflow-hidden"
+            >
+              <video
+                autoPlay
+                muted
+                loop
+                playsInline
+                className="w-full h-full object-cover"
+              >
+                <source src={currentSlide.image} />
+              </video>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={currentSlide.id}
+              initial={{ x: "100%" }}
+              animate={{ x: "0%" }}
+              exit={{ x: "-100%" }}
+              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+              style={{ backgroundImage: `url('${currentSlide.image}')` }}
+            />
+          )}
+        </AnimatePresence>
+      </div>
 
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-black/30 via-transparent to-black/70 pointer-events-none" />
 
