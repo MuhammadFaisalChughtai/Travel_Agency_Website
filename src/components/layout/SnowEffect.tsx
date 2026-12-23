@@ -1,82 +1,45 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 
-interface Snowflake {
-  x: number;
-  y: number;
+interface FlakeConfig {
+  id: number;
+  left: string;
   size: number;
-  speedY: number;
-  speedX: number;
+  duration: number;
+  delay: number;
   opacity: number;
-  swayOffset: number;
-  swaySpeed: number;
-  rotation: number;
-  rotationSpeed: number;
+  drift: number;
 }
 
-/**
- * Pre-renders a single crisp 6-pointed snowflake sprite once on an offscreen canvas.
- * Blitting a cached sprite with drawImage is ~100x faster than stroking paths with shadowBlur each frame.
- */
-function createSnowflakeSprite(): HTMLCanvasElement {
-  const spriteSize = 32;
-  const half = spriteSize / 2;
-  const arm = 11;
-
-  const offscreen = document.createElement("canvas");
-  offscreen.width = spriteSize;
-  offscreen.height = spriteSize;
-  const octx = offscreen.getContext("2d");
-  if (!octx) return offscreen;
-
-  octx.translate(half, half);
-  octx.lineCap = "round";
-
-  // Subtle darker outline pass (zero shadowBlur cost) so crystal is visible on both light & dark backgrounds
-  const drawArms = (color: string, width: number) => {
-    octx.strokeStyle = color;
-    octx.lineWidth = width;
-    octx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const angle = (i * Math.PI) / 3;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-
-      // Main arm
-      octx.moveTo(0, 0);
-      octx.lineTo(cos * arm, sin * arm);
-
-      // Side crystalline V-branches
-      const bx = cos * (arm * 0.58);
-      const by = sin * (arm * 0.58);
-      const bLen = arm * 0.3;
-
-      const leftAngle = angle - 0.7;
-      octx.moveTo(bx, by);
-      octx.lineTo(bx + Math.cos(leftAngle) * bLen, by + Math.sin(leftAngle) * bLen);
-
-      const rightAngle = angle + 0.7;
-      octx.moveTo(bx, by);
-      octx.lineTo(bx + Math.cos(rightAngle) * bLen, by + Math.sin(rightAngle) * bLen);
-    }
-    octx.stroke();
-  };
-
-  drawArms("rgba(100, 116, 139, 0.35)", 2.2);
-  drawArms("rgba(255, 255, 255, 0.95)", 1.2);
-
-  return offscreen;
-}
+// 18 small, lightweight GPU-composited winter snowflakes (zero JS animation loop, zero canvas repaint)
+const FLAKES: FlakeConfig[] = [
+  { id: 1, left: "4%", size: 10, duration: 13, delay: -2, opacity: 0.65, drift: 18 },
+  { id: 2, left: "10%", size: 8, duration: 16, delay: -8, opacity: 0.55, drift: -15 },
+  { id: 3, left: "16%", size: 12, duration: 11, delay: -4, opacity: 0.7, drift: 22 },
+  { id: 4, left: "22%", size: 9, duration: 15, delay: -11, opacity: 0.55, drift: -18 },
+  { id: 5, left: "28%", size: 11, duration: 12, delay: -1, opacity: 0.65, drift: 14 },
+  { id: 6, left: "34%", size: 8, duration: 17, delay: -6, opacity: 0.5, drift: -20 },
+  { id: 7, left: "40%", size: 13, duration: 10, delay: -9, opacity: 0.7, drift: 16 },
+  { id: 8, left: "46%", size: 9, duration: 14, delay: -3, opacity: 0.55, drift: -14 },
+  { id: 9, left: "52%", size: 11, duration: 12, delay: -12, opacity: 0.65, drift: 20 },
+  { id: 10, left: "58%", size: 8, duration: 16, delay: -5, opacity: 0.5, drift: -16 },
+  { id: 11, left: "64%", size: 12, duration: 11, delay: -7, opacity: 0.7, drift: 18 },
+  { id: 12, left: "70%", size: 9, duration: 15, delay: -13, opacity: 0.55, drift: -22 },
+  { id: 13, left: "76%", size: 11, duration: 13, delay: -2, opacity: 0.65, drift: 15 },
+  { id: 14, left: "82%", size: 8, duration: 17, delay: -10, opacity: 0.5, drift: -18 },
+  { id: 15, left: "88%", size: 12, duration: 11, delay: -4, opacity: 0.7, drift: 20 },
+  { id: 16, left: "94%", size: 9, duration: 14, delay: -8, opacity: 0.6, drift: -15 },
+  { id: 17, left: "19%", size: 10, duration: 14, delay: -14, opacity: 0.55, drift: 12 },
+  { id: 18, left: "73%", size: 10, duration: 13, delay: -6, opacity: 0.6, drift: -12 },
+];
 
 /**
- * Ultra-lightweight pure winter snowfall overlay across all public website pages.
- * Uses a pre-rendered offscreen sprite for zero-lag GPU blitting.
+ * Ultra-lightweight pure-CSS winter snowflake overlay (zero canvas, zero JS loop).
  * Automatically turns off on January 5th (active Dec 1 – Jan 4).
  */
 export function SnowEffect() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pathname = usePathname();
   const [isActive, setIsActive] = useState(false);
 
@@ -101,110 +64,68 @@ export function SnowEffect() {
     const month = now.getMonth(); // 0 = Jan, 11 = Dec
     const day = now.getDate();
 
-    // Active during December (1–31) and January 1–4; automatically off on January 5th
+    // Active Dec 1 – Jan 4; automatically turns off on January 5th
     const inSnowWindow = month === 11 || (month === 0 && day < 5);
     setIsActive(inSnowWindow);
   }, [isExcludedRoute]);
 
-  useEffect(() => {
-    if (!isActive) return;
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d", { alpha: true });
-    if (!ctx) return;
-
-    const sprite = createSnowflakeSprite();
-
-    let animationFrameId = 0;
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-
-    const resize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      canvas.width = width;
-      canvas.height = height;
-    };
-
-    resize();
-    window.addEventListener("resize", resize, { passive: true });
-
-    // Light flake count for smooth zero-lag rendering
-    const flakeCount = width < 640 ? 22 : width < 1024 ? 32 : 42;
-    const flakes: Snowflake[] = Array.from({ length: flakeCount }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      size: Math.random() * 10 + 10, // 10px to 20px crystal diameter
-      speedY: Math.random() * 0.7 + 0.35,
-      speedX: (Math.random() - 0.5) * 0.25,
-      opacity: Math.random() * 0.45 + 0.45,
-      swayOffset: Math.random() * Math.PI * 2,
-      swaySpeed: Math.random() * 0.012 + 0.005,
-      rotation: Math.random() * Math.PI * 2,
-      rotationSpeed: (Math.random() - 0.5) * 0.015,
-    }));
-
-    let tick = 0;
-
-    const render = () => {
-      if (!document.hidden) {
-        ctx.clearRect(0, 0, width, height);
-        tick += 1;
-
-        for (let i = 0; i < flakes.length; i++) {
-          const f = flakes[i];
-          f.y += f.speedY;
-          f.x += f.speedX + Math.sin(tick * f.swaySpeed + f.swayOffset) * 0.3;
-          f.rotation += f.rotationSpeed;
-
-          if (f.y > height + f.size) {
-            f.y = -f.size;
-            f.x = Math.random() * width;
-          }
-          if (f.x > width + f.size) {
-            f.x = -f.size;
-          } else if (f.x < -f.size) {
-            f.x = width + f.size;
-          }
-
-          ctx.globalAlpha = f.opacity;
-          ctx.setTransform(
-            Math.cos(f.rotation),
-            Math.sin(f.rotation),
-            -Math.sin(f.rotation),
-            Math.cos(f.rotation),
-            f.x,
-            f.y
-          );
-          const half = f.size / 2;
-          ctx.drawImage(sprite, -half, -half, f.size, f.size);
-        }
-
-        // Reset transform & alpha once per frame
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.globalAlpha = 1;
-      }
-
-      animationFrameId = window.requestAnimationFrame(render);
-    };
-
-    animationFrameId = window.requestAnimationFrame(render);
-
-    return () => {
-      window.cancelAnimationFrame(animationFrameId);
-      window.removeEventListener("resize", resize);
-    };
-  }, [isActive]);
-
   if (!isActive) return null;
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
       aria-hidden="true"
-      className="fixed inset-0 pointer-events-none z-[45]"
-      style={{ willChange: "transform" }}
-    />
+      className="fixed inset-0 pointer-events-none z-[45] overflow-hidden"
+    >
+      <style>{`
+        @keyframes tt-snow-fall {
+          0% {
+            transform: translate3d(0, -20px, 0) rotate(0deg);
+          }
+          50% {
+            transform: translate3d(var(--drift), 52vh, 0) rotate(180deg);
+          }
+          100% {
+            transform: translate3d(0, 104vh, 0) rotate(360deg);
+          }
+        }
+        .tt-snowflake {
+          position: absolute;
+          top: -16px;
+          animation-name: tt-snow-fall;
+          animation-timing-function: linear;
+          animation-iteration-count: infinite;
+          will-change: transform;
+        }
+      `}</style>
+
+      {FLAKES.map((f) => (
+        <svg
+          key={f.id}
+          viewBox="0 0 24 24"
+          width={f.size}
+          height={f.size}
+          className="tt-snowflake"
+          style={
+            {
+              left: f.left,
+              opacity: f.opacity,
+              animationDuration: `${f.duration}s`,
+              animationDelay: `${f.delay}s`,
+              "--drift": `${f.drift}px`,
+            } as React.CSSProperties
+          }
+        >
+          <g
+            stroke="rgba(255,255,255,0.95)"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            fill="none"
+          >
+            <path d="M12 2v20M3.34 7l17.32 10M20.66 7L3.34 17" />
+            <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" />
+          </g>
+        </svg>
+      ))}
+    </div>
   );
 }
