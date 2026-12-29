@@ -421,10 +421,23 @@ Output JSON matching this schema exactly:
     const allowedStaticPaths = new Set([
       "/flights",
       "/umrah",
+      "/umrah/easter",
+      "/umrah/summer",
+      "/umrah/winter",
+      "/umrah/december",
+      "/umrah/ramadan",
+      "/umrah/eid",
       "/holiday",
+      "/holiday/easter",
+      "/holiday/summer",
+      "/holiday/winter",
+      "/holiday/christmas",
+      "/holiday/ramadan",
+      "/holiday/eid",
       "/hajj",
       "/visa",
       "/transport",
+      "/blog",
       "/contact",
       "/about",
     ]);
@@ -465,11 +478,14 @@ Output JSON matching this schema exactly:
 4. STRICT BAN ON AI JARGON & CLICHÉS:
    - NEVER use robotic clichés (e.g. "embark on a journey", "testament to", "delve into", "furthermore", "moreover", "discover the magic", "tapestry", "nestled in the heart of"). Write like a genuine human industry specialist.
 5. STRICT INTERNAL LINKING (ZERO HALLUCINATIONS):
-   - You MUST ONLY link to these verified site hub pages:
-     * "/umrah" (for Umrah pilgrimage packages and guidance)
+   - You MUST ONLY link to these verified site hub & seasonal pages:
+     * "/umrah", "/umrah/ramadan", "/umrah/easter", "/umrah/december", "/umrah/summer", "/umrah/winter", "/umrah/eid"
+     * "/holiday", "/holiday/summer", "/holiday/easter", "/holiday/winter", "/holiday/christmas", "/holiday/ramadan", "/holiday/eid"
      * "/flights" (for airline tickets and flight bookings)
-     * "/holiday" (for holiday and vacation packages)
+     * "/hajj" (for Hajj packages)
      * "/visa" (for visa processing and assistance)
+     * "/transport" (for private airport transfers)
+     * "/blog" (for travel guides)
      * "/contact" (for customer support, queries, and bookings)
    - NEVER invent or guess custom article or package URLs (such as /v/anything, /packages/anything, or /blog/anything). If referencing another topic without a verified URL, write plain text without an <a> tag.
 6. NO DATA HALLUCINATIONS:
@@ -522,10 +538,37 @@ Output JSON matching this schema exactly:
     if (config.mode === "optimize_existing" || config.mode === "both") {
       log(`Executing mode: OPTIMIZE EXISTING CONTENT (Target: ${targetEntityTypes.join(", ")})...`);
 
+      // Prevent infinite re-optimization loop: skip items already optimized within the last 30 days
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const recentSuccessLogs = await prisma.seoAutopilotLog.findMany({
+        where: {
+          status: "SUCCESS",
+          actionType: "OPTIMIZE",
+          createdAt: { gte: thirtyDaysAgo },
+          targetId: { not: null },
+        },
+        select: { targetType: true, targetId: true },
+      });
+
+      const recentlyOptimizedPackageIds = Array.from(
+        new Set(recentSuccessLogs.filter(l => l.targetType === "PACKAGE" && l.targetId).map(l => l.targetId!))
+      );
+      const recentlyOptimizedBlogIds = Array.from(
+        new Set(recentSuccessLogs.filter(l => l.targetType === "BLOG" && l.targetId).map(l => l.targetId!))
+      );
+      const recentlyOptimizedFlightIds = Array.from(
+        new Set(recentSuccessLogs.filter(l => l.targetType === "FLIGHT" && l.targetId).map(l => l.targetId!))
+      );
+
+      log(`[Cooldown Guard] Skipping recently optimized (last 30d): ${recentlyOptimizedPackageIds.length} packages, ${recentlyOptimizedBlogIds.length} blogs, ${recentlyOptimizedFlightIds.length} flights.`);
+
       if (targetEntityTypes.includes("PACKAGE") && processedCount < limitCount) {
         const packageWhere: any = {};
         if (config.packageType !== "ALL") {
           packageWhere.type = config.packageType;
+        }
+        if (recentlyOptimizedPackageIds.length > 0) {
+          packageWhere.id = { notIn: recentlyOptimizedPackageIds };
         }
 
         const packagesToOptimize = await prisma.package.findMany({
@@ -534,7 +577,8 @@ Output JSON matching this schema exactly:
           orderBy: { createdAt: "asc" }
         });
 
-        for (const pkg of packagesToOptimize) {
+        for (let pkgIndex = 0; pkgIndex < packagesToOptimize.length; pkgIndex++) {
+          const pkg = packagesToOptimize[pkgIndex];
           if (processedCount >= limitCount) break;
           if (isTimeBudgetExhausted()) {
             log(`[Time Guard] Approaching 38s safety cutoff to prevent proxy/Nginx timeout. Completed ${processedCount} package operations in this batch.`);
@@ -542,13 +586,14 @@ Output JSON matching this schema exactly:
           }
 
           const pTypeKey = (pkg.type || config.packageType || "").toLowerCase();
+          const isHolidayPkg = pTypeKey === "holiday";
 
           // Check if Google Search Console has specific search queries for this package
           let pkgGscQueries: GscSearchRow[] = [];
           if (gscOpportunities) {
             const pkgSlug = (pkg.slug || "").toLowerCase().trim();
             for (const [pageUrl, queries] of Object.entries(gscOpportunities.pageQueryMap)) {
-              if (pageUrl.toLowerCase().includes(pkgSlug)) {
+              if (pkgSlug && pageUrl.toLowerCase().includes(pkgSlug)) {
                 pkgGscQueries = [...pkgGscQueries, ...queries];
               }
             }
@@ -565,21 +610,41 @@ Output JSON matching this schema exactly:
             kwMatch = chosen.query;
             gscDetailNotice = `[GSC Live Query: Pos ${chosen.position}, ${chosen.impressions} imps]`;
           } else {
-            kwMatch = filteredKeywords.find(k => {
+            const destLower = (pkg.destination || "").toLowerCase();
+            const destFirstWord = destLower.split(/[,&]/)[0].trim();
+
+            // 1. Try destination-specific keyword first
+            const destMatches = filteredKeywords.filter(k => {
+              const txt = k.text.toLowerCase();
+              if (isHolidayPkg && (txt.includes("umrah") || txt.includes("hajj") || txt.includes("jeddah") || txt.includes("makkah") || txt.includes("madinah"))) {
+                return false;
+              }
+              return destFirstWord.length > 2 && txt.includes(destFirstWord);
+            });
+
+            // 2. Otherwise match by package type & rotate by index so packages never cannibalize the same #1 keyword
+            const typeMatches = filteredKeywords.filter(k => {
               const txt = k.text.toLowerCase();
               if (pTypeKey === "umrah" || pTypeKey === "cruise_umrah") return txt.includes("umrah") || txt.includes("makkah") || txt.includes("madinah");
               if (pTypeKey === "hajj") return txt.includes("hajj");
-              if (pTypeKey === "holiday") return !txt.includes("umrah") && !txt.includes("hajj");
-              return txt.includes((pkg.destination || "").toLowerCase());
-            })?.text || "";
+              if (isHolidayPkg) {
+                return !txt.includes("umrah") && !txt.includes("hajj") && !txt.includes("jeddah") && !txt.includes("makkah") && !txt.includes("madinah") && !txt.includes("flight");
+              }
+              return true;
+            });
 
-            if (!kwMatch) {
-              kwMatch = filteredKeywords[0]?.text || (
-                pTypeKey === "umrah" ? "cheap umrah packages from uk" :
-                pTypeKey === "hajj" ? "hajj packages 2026 uk" :
-                pTypeKey === "cruise_umrah" ? "red sea umrah cruise deals" :
-                "luxury holiday packages from uk"
-              );
+            if (destMatches.length > 0) {
+              kwMatch = destMatches[pkgIndex % destMatches.length].text;
+            } else if (typeMatches.length > 0) {
+              kwMatch = typeMatches[pkgIndex % typeMatches.length].text;
+            } else if (isHolidayPkg && destFirstWord) {
+              kwMatch = `${destFirstWord} holiday packages from uk`;
+            } else {
+              kwMatch =
+                pTypeKey === "umrah" ? `${pkg.stars || 4} star umrah packages from uk` :
+                pTypeKey === "hajj" ? "hajj packages 2027 uk" :
+                pTypeKey === "cruise_umrah" ? "red sea umrah cruise packages uk" :
+                "luxury holiday packages from uk";
             }
           }
 
@@ -604,14 +669,18 @@ Output JSON matching this schema exactly:
                     role: "system",
                     content: `${baseRulebook} ${pRules}
 You are an expert SEO optimizer. Refine the existing travel package title, description, meta elements, and FAQs. ${gscInstruction}
+CRITICAL ACCURACY RULES:
+- Preserve the package's ACTUAL destination (${pkg.destination}), star rating (${pkg.stars || 4}-star), and duration (${pkg.duration}).
+- NEVER change the destination or invent a different city. Keep the title unique and specific to this package.
+- Do NOT use outdated years like 2023, 2024, or 2025; use 2026/27 if mentioning a year.
 Return valid JSON matching this schema:
 {
-  "title": "Optimized Package Title",
+  "title": "Unique, Accurate Package Title matching destination & duration",
   "description": "Improved HTML content incorporating keywords naturally",
-  "meccaHotel": "Hotel name in Makkah (or null if holiday)",
-  "meccaNights": 6,
-  "medinaHotel": "Hotel name in Madinah (different from Makkah, or null if holiday)",
-  "medinaNights": 4,
+  "meccaHotel": "Hotel name in Makkah (ONLY for Umrah/Hajj, MUST be null for Holiday)",
+  "meccaNights": null,
+  "medinaHotel": "Hotel name in Madinah (ONLY for Umrah/Hajj, MUST be null for Holiday)",
+  "medinaNights": null,
   "metaTitle": "SEO title under 60 characters",
   "metaDescription": "SEO description under 160 characters",
   "metaKeywords": "comma-separated list of keywords",
@@ -622,11 +691,11 @@ Return valid JSON matching this schema:
                   },
                   {
                     role: "user",
-                    content: `Existing Package: Title: ${pkg.title}, Destination: ${pkg.destination}, Description: ${pkg.description}`
+                    content: `Existing Package: Title: ${pkg.title}, Type: ${pkg.type}, Stars: ${pkg.stars || 4}, Duration: ${pkg.duration}, Destination: ${pkg.destination}, Description: ${pkg.description}`
                   }
                 ],
                 response_format: { type: "json_object" },
-                temperature: 0.7,
+                temperature: 0.6,
               }),
             });
 
@@ -634,12 +703,25 @@ Return valid JSON matching this schema:
             if (resJson.choices?.[0]?.message?.content) {
               const data = JSON.parse(resJson.choices[0].message.content);
 
-              const imgRes = await fetchRelevantImage({
-                topic: kwMatch,
-                destination: pkg.destination,
-                type: pkg.type || config.packageType,
-                fallbackTitle: data.title || pkg.title
-              });
+              // Preserve existing valid images; only fetch a new image if the package currently has none
+              let hasExistingImage = false;
+              try {
+                const parsedImgs = JSON.parse(pkg.images || "[]");
+                hasExistingImage = Array.isArray(parsedImgs) && Boolean(parsedImgs[0]);
+              } catch {
+                hasExistingImage = Boolean(pkg.images && pkg.images.trim().length > 5);
+              }
+
+              let nextImages = pkg.images;
+              if (!hasExistingImage) {
+                const imgRes = await fetchRelevantImage({
+                  topic: kwMatch,
+                  destination: pkg.destination,
+                  type: pkg.type || config.packageType,
+                  fallbackTitle: data.title || pkg.title
+                });
+                nextImages = JSON.stringify([imgRes.url]);
+              }
 
               const cleanDescription = data.description ? sanitizeInternalLinks(data.description) : pkg.description;
 
@@ -648,11 +730,11 @@ Return valid JSON matching this schema:
                 data: {
                   title: data.title || pkg.title,
                   description: cleanDescription,
-                  images: JSON.stringify([imgRes.url]),
-                  meccaHotel: data.meccaHotel ?? pkg.meccaHotel,
-                  meccaNights: data.meccaNights ?? pkg.meccaNights,
-                  medinaHotel: data.medinaHotel ?? pkg.medinaHotel,
-                  medinaNights: data.medinaNights ?? pkg.medinaNights,
+                  images: nextImages,
+                  meccaHotel: isHolidayPkg ? null : (pkg.meccaHotel || data.meccaHotel || null),
+                  meccaNights: isHolidayPkg ? null : (pkg.meccaNights ?? (typeof data.meccaNights === "number" ? data.meccaNights : null)),
+                  medinaHotel: isHolidayPkg ? null : (pkg.medinaHotel || data.medinaHotel || null),
+                  medinaNights: isHolidayPkg ? null : (pkg.medinaNights ?? (typeof data.medinaNights === "number" ? data.medinaNights : null)),
                   metaTitle: data.metaTitle || pkg.metaTitle,
                   metaDescription: data.metaDescription || pkg.metaDescription,
                   metaKeywords: data.metaKeywords || pkg.metaKeywords,
@@ -691,11 +773,13 @@ Return valid JSON matching this schema:
       // OPTIMIZE BLOGS
       if (targetEntityTypes.includes("BLOG") && processedCount < limitCount) {
         const blogsToOptimize = await prisma.blog.findMany({
+          where: recentlyOptimizedBlogIds.length > 0 ? { id: { notIn: recentlyOptimizedBlogIds } } : undefined,
           take: 2,
           orderBy: { updatedAt: "asc" }
         });
 
-        for (const blog of blogsToOptimize) {
+        for (let blogIdx = 0; blogIdx < blogsToOptimize.length; blogIdx++) {
+          const blog = blogsToOptimize[blogIdx];
           if (processedCount >= limitCount) break;
           if (isTimeBudgetExhausted()) {
             log(`[Time Guard] Approaching 38s safety cutoff to prevent proxy/Nginx timeout. Completed ${processedCount} operations in this batch.`);
@@ -706,15 +790,21 @@ Return valid JSON matching this schema:
           if (gscOpportunities) {
             const blogSlug = (blog.slug || "").toLowerCase().trim();
             for (const [pageUrl, queries] of Object.entries(gscOpportunities.pageQueryMap)) {
-              if (pageUrl.toLowerCase().includes(blogSlug)) {
+              if (blogSlug && pageUrl.toLowerCase().includes(blogSlug)) {
                 blogGscQueries = [...blogGscQueries, ...queries];
               }
             }
           }
 
-          const kwMatch = blogGscQueries.length > 0 
-            ? blogGscQueries[0].query 
-            : (filteredKeywords[0]?.text || "uk travel tips");
+          const blogCatLower = (blog.category || "").toLowerCase();
+          const blogMatchingKws = filteredKeywords.filter(k =>
+            blogCatLower && k.text.toLowerCase().includes(blogCatLower)
+          );
+          const kwMatch = blogGscQueries.length > 0
+            ? blogGscQueries[0].query
+            : blogMatchingKws.length > 0
+              ? blogMatchingKws[blogIdx % blogMatchingKws.length].text
+              : (filteredKeywords[blogIdx % Math.max(1, filteredKeywords.length)]?.text || blog.title);
 
           const gscBlogNotice = blogGscQueries.length > 0
             ? `[GSC Live Query: Pos ${blogGscQueries[0].position}, ${blogGscQueries[0].impressions} imps]`
@@ -810,12 +900,14 @@ Return JSON matching schema:
 
       // OPTIMIZE FLIGHTS
       if (targetEntityTypes.includes("FLIGHT") && processedCount < limitCount) {
+        const totalFlightsInDb = await prisma.flight.count();
         const flightsToOptimize = await prisma.flight.findMany({
+          where: recentlyOptimizedFlightIds.length > 0 ? { id: { notIn: recentlyOptimizedFlightIds } } : undefined,
           take: Math.max(1, limitCount - processedCount),
           orderBy: { createdAt: "asc" }
         });
 
-        if (flightsToOptimize.length === 0) {
+        if (totalFlightsInDb === 0) {
           log("[Notice] 0 existing flight deals found in database to optimize. Auto-initiating initial flight deal generation...");
           const kw = filteredKeywords[0] || { text: "cheap flights from london" };
           const slug = kw.text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
