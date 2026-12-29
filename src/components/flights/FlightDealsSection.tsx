@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { ChevronRight, ChevronDown } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 type Flight = {
   id: string;
@@ -15,10 +15,8 @@ type Flight = {
   createdAt: Date;
 };
 
-const INITIAL_COUNTRIES = 8;
-const COUNTRIES_STEP = 6;
-const INITIAL_FLIGHTS = 5;
-const FLIGHTS_STEP = 5;
+const COUNTRIES_PER_PAGE = 8;
+const FLIGHTS_PER_PAGE = 5;
 
 export function FlightDealsSection({ flights }: { flights: Flight[] }) {
   // Extract and group all countries sorted by count descending
@@ -34,24 +32,46 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
       .map(([country]) => country);
   }, [flights]);
 
+  const [countryPage, setCountryPage] = useState(1);
   const [activeCountry, setActiveCountry] = useState(allCountries[0] || "Other");
-  const [visibleCountriesCount, setVisibleCountriesCount] = useState(INITIAL_COUNTRIES);
-  const [visibleFlightsCount, setVisibleFlightsCount] = useState(INITIAL_FLIGHTS);
+  const [flightPage, setFlightPage] = useState(1);
 
-  const visibleCountries = allCountries.slice(0, visibleCountriesCount);
-  const hasMoreCountries = visibleCountriesCount < allCountries.length;
+  const totalCountryPages = Math.max(
+    1,
+    Math.ceil(allCountries.length / COUNTRIES_PER_PAGE)
+  );
+  const paginatedCountries = allCountries.slice(
+    (countryPage - 1) * COUNTRIES_PER_PAGE,
+    countryPage * COUNTRIES_PER_PAGE
+  );
 
   // All flights for the active country
   const countryFlights = useMemo(() => {
     return flights.filter((f) => (f.country || "Other") === activeCountry);
   }, [flights, activeCountry]);
 
-  const displayedFlights = countryFlights.slice(0, visibleFlightsCount);
-  const hasMoreFlights = visibleFlightsCount < countryFlights.length;
+  const totalFlightPages = Math.max(
+    1,
+    Math.ceil(countryFlights.length / FLIGHTS_PER_PAGE)
+  );
+  const displayedFlights = countryFlights.slice(
+    (flightPage - 1) * FLIGHTS_PER_PAGE,
+    flightPage * FLIGHTS_PER_PAGE
+  );
 
   const handleSelectCountry = (country: string) => {
     setActiveCountry(country);
-    setVisibleFlightsCount(INITIAL_FLIGHTS);
+    setFlightPage(1);
+  };
+
+  const handleCountryPageChange = (nextPage: number) => {
+    const clamped = Math.max(1, Math.min(nextPage, totalCountryPages));
+    setCountryPage(clamped);
+    const firstOnPage = allCountries[(clamped - 1) * COUNTRIES_PER_PAGE];
+    if (firstOnPage) {
+      setActiveCountry(firstOnPage);
+      setFlightPage(1);
+    }
   };
 
   if (flights.length === 0) return null;
@@ -75,7 +95,7 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
         <div className="flex flex-col lg:flex-row gap-8 items-start">
           {/* Sidebar / Country Filters (Left Side) */}
           <div className="w-full lg:w-64 flex-shrink-0 flex flex-col gap-2">
-            {visibleCountries.map((country) => {
+            {paginatedCountries.map((country) => {
               const isActive = activeCountry === country;
               return (
                 <button
@@ -88,28 +108,39 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
                       : "bg-transparent text-[#6b4f4f] hover:bg-[#eed6c4]/20"
                   }`}
                 >
-                  <span>{country} Flights</span>
-                  {isActive && <ChevronRight className="w-4 h-4 text-[#eed6c4]" />}
+                  <span className="truncate">{country} Flights</span>
+                  {isActive && (
+                    <ChevronRight className="w-4 h-4 shrink-0 text-[#eed6c4]" />
+                  )}
                 </button>
               );
             })}
 
-            {hasMoreCountries && (
-              <button
-                type="button"
-                onClick={() =>
-                  setVisibleCountriesCount((prev) =>
-                    Math.min(prev + COUNTRIES_STEP, allCountries.length)
-                  )
-                }
-                className="mt-2 w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl border border-[#eed6c4] bg-white text-[#6b4f4f] hover:bg-[#fff3e4] hover:text-[#483434] text-xs font-extrabold uppercase tracking-wider transition-all shadow-sm"
-              >
-                <span>Load More Countries</span>
-                <span className="text-[10px] opacity-75">
-                  (+{allCountries.length - visibleCountriesCount})
+            {/* Left / Right Pagination for Countries */}
+            {totalCountryPages > 1 && (
+              <div className="mt-3 pt-3 border-t border-[#eed6c4]/50 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleCountryPageChange(countryPage - 1)}
+                  disabled={countryPage === 1}
+                  aria-label="Previous destinations"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#eed6c4] bg-white text-[#483434] hover:bg-[#fff3e4] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-xs font-bold text-[#6b4f4f]">
+                  {countryPage} / {totalCountryPages}
                 </span>
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleCountryPageChange(countryPage + 1)}
+                  disabled={countryPage === totalCountryPages}
+                  aria-label="Next destinations"
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-[#eed6c4] bg-white text-[#483434] hover:bg-[#fff3e4] disabled:opacity-40 disabled:cursor-not-allowed transition-colors shadow-sm"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             )}
           </div>
 
@@ -176,23 +207,33 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
 
             {displayedFlights.length > 0 && (
               <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  {hasMoreFlights && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setVisibleFlightsCount((prev) =>
-                          Math.min(prev + FLIGHTS_STEP, countryFlights.length)
-                        )
-                      }
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-[#6b4f4f]/30 bg-[#fff3e4] text-[#483434] text-[10px] font-extrabold uppercase tracking-widest hover:bg-[#eed6c4]/50 transition-all duration-300"
-                    >
-                      <span>Load More Deals</span>
-                      <span className="opacity-75 font-semibold">
-                        ({displayedFlights.length} of {countryFlights.length})
+                <div className="flex items-center gap-2">
+                  {totalFlightPages > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setFlightPage((p) => Math.max(1, p - 1))}
+                        disabled={flightPage === 1}
+                        aria-label="Previous deals"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#eed6c4] bg-white text-[#483434] hover:bg-[#fff3e4] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <span className="text-xs font-bold text-[#6b4f4f] px-1">
+                        {flightPage} / {totalFlightPages}
                       </span>
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFlightPage((p) => Math.min(totalFlightPages, p + 1))
+                        }
+                        disabled={flightPage === totalFlightPages}
+                        aria-label="Next deals"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#eed6c4] bg-white text-[#483434] hover:bg-[#fff3e4] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </>
                   )}
                 </div>
 
