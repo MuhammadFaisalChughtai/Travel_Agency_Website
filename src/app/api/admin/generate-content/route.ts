@@ -20,13 +20,16 @@ export async function POST(req: Request) {
     }
 
     const rulebook = `
-=== WRITING RULEBOOK ===
-1. HUMANIZED STYLE: Write in a natural, premium, and professional tone. It must read as if written by an elite travel consultant or human copywriter, not a machine.
-2. NO AI JARGON/CLICHÉS: Strictly avoid typical AI vocabulary, transition words, and buzzwords. 
-   - DO NOT USE: "embark on a journey", "testament to", "delve", "furthermore", "moreover", "in summary", "discover the magic", "breathtaking", "vibrant", "nestled", "a tapestry of", "look no further".
-   - Keep language direct, active, and sophisticated.
-3. NO HALLUCINATIONS: Do not invent unrealistic data. Ensure airport codes (e.g. LHR, DXB), airline codes, and duration calculations are realistic.
-4. INCORPORATE KEYWORDS & TITLE: Integrate the package/blog/flight title and any initial keywords provided by the user seamlessly and naturally into the content, meta title, meta description, and keywords.
+=== 100% HUMANIZED BRITISH TRAVEL WRITING RULEBOOK ===
+1. GENUINE HUMAN VOICE (GOOGLE E-E-A-T COMPLIANT):
+   - Write like a real, seasoned UK travel consultant at Terrific Travel Ltd speaking directly to British families and travellers.
+   - Use natural British English ("travellers", "organised", "centre", "half-term") and natural contractions ("you'll", "we'll", "it's") with varied sentence lengths (mix short punchy lines with clear informative sentences).
+   - Give practical, specific UK travel tips (airport terminals, luggage allowances, ATOL protection, best booking windows) instead of generic marketing fluff.
+2. STRICT BAN ON AI CLICHÉS & ROBOTIC PATTERNS:
+   - NEVER USE: "embark on a journey", "testament to", "delve", "furthermore", "moreover", "additionally", "in summary", "in conclusion", "discover the magic", "breathtaking", "stunning", "vibrant", "nestled", "a tapestry of", "look no further", "seamlessly", "meticulously", "curated", "elevate your", "unforgettable experience", "hassle-free", "boasts", "whether you're a ... or ...".
+   - Avoid overusing em-dashes (—) and avoid repeating identical "<strong>Label:</strong> text" bullets.
+3. NO HALLUCINATIONS: Do not invent unrealistic data. Ensure airport codes (e.g. LHR, MAN, BHX, DXB, JED), airline codes, and duration calculations are realistic.
+4. NATURAL KEYWORD INTEGRATION: Integrate the package/blog/flight title and target keywords naturally where a human would say them (no keyword stuffing).
 5. CLEAN HTML: Inside descriptions or blog content, output clean structural HTML tags (e.g. <h3>, <strong>, <ul>, <li>, <p>). Do not include any style attributes or code blocks.
 6. UK DEPARTURES ONLY: Since this travel agency services the UK market, all generated flight departures must originate from a United Kingdom airport (e.g. London Heathrow/LHR, Manchester/MAN, Birmingham/BHX, London Gatwick/LGW) and all return flights must return back to the UK. Never generate flight deals starting from other countries (e.g. USA, Canada, India, Saudi Arabia) to the UK or between non-UK countries.
 `;

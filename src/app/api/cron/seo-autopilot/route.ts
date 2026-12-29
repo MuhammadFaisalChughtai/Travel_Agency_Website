@@ -465,18 +465,20 @@ Output JSON matching this schema exactly:
     let processedCount = 0;
 
     const baseRulebook = `
-=== MASTER TRAVEL COPYWRITING & SEO RANKING RULEBOOK ===
-1. 15-YEAR VETERAN COPYWRITER EXPERTISE:
-   - Write with the voice, authority, and emotional resonance of a seasoned 15+ years British travel copywriter and search intent specialist.
-   - Craft irresistible, conversion-oriented copy with punchy benefits, high clarity, and effortless readability.
-   - Use vivid sensory details, authentic UK traveler context (e.g. ATOL protection, direct UK flight convenience from London Heathrow, Gatwick, Manchester, or Birmingham), and reassuring customer confidence.
-2. ADVANCED KEYWORD RESEARCH & RANKING INTEGRATION:
-   - Seamlessly blend primary and secondary high-intent keywords naturally into titles, subheadings (H2/H3), and paragraphs without keyword stuffing (maintain optimal 1.5% - 2.5% keyword density).
-   - Answer search intent immediately above the fold to maximize dwell time, minimize bounce rates, and target Google featured snippets.
-3. CONCISE & TOKEN-EFFICIENT (MODERATE USAGE):
-   - Strictly avoid bloat, repetitive filler, and excessive tokens. Keep descriptions tight, high-impact, and richly informative without run-on sentences.
-4. STRICT BAN ON AI JARGON & CLICHÉS:
-   - NEVER use robotic clichés (e.g. "embark on a journey", "testament to", "delve into", "furthermore", "moreover", "discover the magic", "tapestry", "nestled in the heart of"). Write like a genuine human industry specialist.
+=== 100% HUMANIZED BRITISH TRAVEL COPYWRITING & GOOGLE E-E-A-T RULEBOOK ===
+1. GENUINE HUMAN VOICE (ZERO AI FOOTPRINT):
+   - Write as a real, experienced UK travel advisor at Terrific Travel Ltd in Birmingham speaking directly to British families and travellers.
+   - Use natural British English spelling ("travellers", "organised", "centre", "half-term", "programme") and natural contractions ("you'll", "we'll", "it's", "won't") so the copy flows like real human writing.
+   - Vary sentence length deliberately (mix crisp 7-12 word sentences with detailed 18-24 word sentences) and avoid uniform, template-looking paragraphs.
+   - Lead with practical, real-world travel advice that proves first-hand UK expertise (e.g. UK airport check-in tips for Heathrow/Manchester/Birmingham, direct vs 1-stop trade-offs, ATOL protection, Nusuk Rawdah booking tips, Haramain High-Speed Train luggage rules, mid-week UK departure savings).
+2. STRICT BAN ON AI CLICHÉS, BUZZWORDS & FORMATTING PATTERNS:
+   - NEVER use: "embark on a journey", "testament to", "delve into", "furthermore", "moreover", "additionally", "in conclusion", "in summary", "discover the magic", "tapestry", "nestled in the heart of", "look no further", "seamlessly", "meticulously", "curated", "elevate your", "unforgettable experience", "profound tranquility", "breathtaking", "stunning", "vibrant", "boasts", "hassle-free", "unlock", "realm", "whether you're a ... or ...".
+   - Avoid overusing em-dashes (—). Do NOT use repetitive "<li><strong>Label:</strong> sentence</li>" bullet patterns everywhere; write natural, conversational sentences inside lists and paragraphs.
+3. HELPFUL, INTENT-FIRST SEO (NO KEYWORD STUFFING):
+   - Answer the traveller's real question in the opening two sentences.
+   - Weave target keywords naturally where a human would say them (never awkwardly stuffed or repeated verbatim in every heading).
+4. CONCISE & PRACTICAL (NO FILLER):
+   - Cut fluff and vague hype. Every sentence should give useful information, a concrete benefit, or a clear practical tip.
 5. STRICT INTERNAL LINKING (ZERO HALLUCINATIONS):
    - You MUST ONLY link to these verified site hub & seasonal pages:
      * "/umrah", "/umrah/ramadan", "/umrah/easter", "/umrah/december", "/umrah/summer", "/umrah/winter", "/umrah/eid"
