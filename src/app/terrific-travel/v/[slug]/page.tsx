@@ -42,7 +42,7 @@ import { EnquirySidebar } from "@/components/view/EnquirySidebar";
 import { Hero } from "@/components/ui/Hero";
 import { BookingModal } from "@/components/view/BookingModal";
 
-export const revalidate = 0; // Disable static rendering caching to allow dynamic prisma lookups
+export const revalidate = 300; // 5-minute ISR cache for faster TTFB and Googlebot crawl efficiency
 
 // ────────────────────────────────────────────────────────────────────────
 // HELPER LOOKUP FUNCTIONS (Prisma DB + Static Fallbacks)

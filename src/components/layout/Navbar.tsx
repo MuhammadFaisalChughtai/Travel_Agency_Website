@@ -26,7 +26,7 @@ const navigation: NavItem[] = [
       { name: "All Holiday Packages", href: "/holiday" },
       ...PACKAGE_CATEGORIES.map((c) => ({
         name: c.holidayLabel,
-        href: `/holiday?category=${c.slug}`,
+        href: `/holiday/${c.slug}`,
       })),
     ],
   },
@@ -38,7 +38,7 @@ const navigation: NavItem[] = [
       { name: "All Umrah Packages", href: "/umrah" },
       ...PACKAGE_CATEGORIES.map((c) => ({
         name: c.umrahLabel,
-        href: `/umrah?category=${c.umrahSlug || c.slug}`,
+        href: `/umrah/${c.umrahSlug || c.slug}`,
       })),
     ],
   },

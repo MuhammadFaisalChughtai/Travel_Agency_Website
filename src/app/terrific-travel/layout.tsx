@@ -36,8 +36,61 @@ export default function RootLayout({
 }) {
   const siteConfig = getSiteConfig("terrifictravel.co.uk");
 
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "TravelAgency",
+        "@id": "https://terrifictravel.co.uk/#organization",
+        name: "Terrific Travel Ltd",
+        url: "https://terrifictravel.co.uk",
+        logo: "https://terrifictravel.co.uk/Logo.svg",
+        image: "https://terrifictravel.co.uk/Logo.svg",
+        description:
+          "ATOL & IATA accredited UK travel agency offering affordable Umrah packages, Hajj packages, global flights, luxury holidays, visa services, and private airport transfers.",
+        telephone: "+44 1215 291630",
+        email: "inquires@terrifictravel.co.uk",
+        priceRange: "££",
+        areaServed: {
+          "@type": "Country",
+          name: "United Kingdom",
+        },
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: "Office 1, 11 Walford Road",
+          addressLocality: "Birmingham",
+          postalCode: "B11 1NP",
+          addressCountry: "GB",
+        },
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            telephone: "+44 1215 291630",
+            contactType: "customer service",
+            areaServed: "GB",
+            availableLanguage: ["English", "Urdu", "Arabic"],
+          },
+        ],
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://terrifictravel.co.uk/#website",
+        url: "https://terrifictravel.co.uk",
+        name: "Terrific Travel Ltd",
+        publisher: {
+          "@id": "https://terrifictravel.co.uk/#organization",
+        },
+        inLanguage: "en-GB",
+      },
+    ],
+  };
+
   return (
     <SiteProvider config={siteConfig}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+      />
       <div className="flex min-h-screen flex-col">
         <Navbar />
         <PayLaterBanner />

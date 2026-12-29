@@ -1,51 +1,129 @@
 import { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { PACKAGE_CATEGORIES } from "@/lib/packageCategories";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const headersList = headers();
-  const host = headersList.get("x-forwarded-host") || headersList.get("host") || "";
-  
+  const host =
+    headersList.get("x-forwarded-host") || headersList.get("host") || "";
+
   const isRoadToUmrah = host.includes("roadtoumrah");
-  const baseUrl = isRoadToUmrah ? "https://roadtoumrah.co.uk" : "https://terrifictravel.co.uk";
+  const baseUrl = isRoadToUmrah
+    ? "https://roadtoumrah.co.uk"
+    : "https://terrifictravel.co.uk";
 
   // Static routes specific to each domain
-  const routePaths = isRoadToUmrah 
-    ? ["", "/about", "/contact", "/flights", "/hajj", "/umrah", "/transport", "/visa"]
-    : ["", "/about", "/contact", "/flights", "/hajj", "/holiday", "/umrah", "/transport", "/visa"];
+  const routePaths = isRoadToUmrah
+    ? [
+        "",
+        "/about",
+        "/contact",
+        "/blog",
+        "/hajj",
+        "/umrah",
+        "/transport",
+        "/visa",
+      ]
+    : [
+        "",
+        "/about",
+        "/contact",
+        "/blog",
+        "/flights",
+        "/hajj",
+        "/holiday",
+        "/umrah",
+        "/transport",
+        "/visa",
+      ];
 
-  const staticRoutes = routePaths.map((route) => ({
+  const staticRoutes: MetadataRoute.Sitemap = routePaths.map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
-    changeFrequency: "daily" as const,
-    priority: route === "" ? 1 : 0.8,
+    changeFrequency: route === "" ? "daily" : "weekly",
+    priority: route === "" ? 1.0 : 0.85,
   }));
 
-  // Dynamic routes
-  const packages = await prisma.package.findMany({
-    select: { slug: true, id: true, createdAt: true },
-  });
-  
-  const blogs = await prisma.blog.findMany({
-    select: { slug: true, id: true, updatedAt: true },
-  });
-
-  const dynamicRoutes = [
-    ...packages.map((pkg) => ({
-      url: `${baseUrl}/v/${pkg.slug || pkg.id}`,
-      lastModified: pkg.createdAt,
+  // Dedicated seasonal SEO landing pages
+  const seasonalRoutes: MetadataRoute.Sitemap = [
+    ...PACKAGE_CATEGORIES.map((cat) => ({
+      url: `${baseUrl}/umrah/${cat.umrahSlug || cat.slug}`,
+      lastModified: new Date(),
       changeFrequency: "weekly" as const,
-      priority: 0.7,
+      priority: 0.85,
     })),
-    ...blogs.map((blog) => ({
-      url: `${baseUrl}/v/${blog.slug || blog.id}`,
-      lastModified: blog.updatedAt,
-      changeFrequency: "monthly" as const,
-      priority: 0.6,
-    })),
+    ...(!isRoadToUmrah
+      ? PACKAGE_CATEGORIES.map((cat) => ({
+          url: `${baseUrl}/holiday/${cat.slug}`,
+          lastModified: new Date(),
+          changeFrequency: "weekly" as const,
+          priority: 0.85,
+        }))
+      : []),
   ];
 
-  return [...staticRoutes, ...dynamicRoutes];
+  // Dynamic routes from database
+  const [packages, blogs, flights, visas, transports] = await Promise.all([
+    prisma.package.findMany({
+      select: { slug: true, id: true, createdAt: true },
+    }),
+    prisma.blog.findMany({
+      select: { slug: true, id: true, updatedAt: true },
+    }),
+    !isRoadToUmrah
+      ? prisma.flight.findMany({
+          where: { slug: { not: null } },
+          select: { slug: true, createdAt: true },
+        })
+      : Promise.resolve([]),
+    prisma.visaService.findMany({
+      where: { slug: { not: null } },
+      select: { slug: true, updatedAt: true },
+    }),
+    prisma.transportService.findMany({
+      where: { slug: { not: null } },
+      select: { slug: true, updatedAt: true },
+    }),
+  ]);
+
+  const seenUrls = new Set<string>([
+    ...staticRoutes.map((r) => r.url),
+    ...seasonalRoutes.map((r) => r.url),
+  ]);
+
+  const dynamicRoutes: MetadataRoute.Sitemap = [];
+
+  const pushUnique = (
+    slug: string | null | undefined,
+    lastModified: Date,
+    changeFrequency: "weekly" | "monthly",
+    priority: number
+  ) => {
+    if (!slug) return;
+    const url = `${baseUrl}/v/${slug}`;
+    if (seenUrls.has(url)) return;
+    seenUrls.add(url);
+    dynamicRoutes.push({ url, lastModified, changeFrequency, priority });
+  };
+
+  for (const pkg of packages) {
+    pushUnique(pkg.slug || pkg.id, pkg.createdAt, "weekly", 0.75);
+  }
+  for (const blog of blogs) {
+    pushUnique(blog.slug || blog.id, blog.updatedAt, "monthly", 0.65);
+  }
+  for (const flight of flights) {
+    pushUnique(flight.slug, flight.createdAt, "weekly", 0.7);
+  }
+  for (const visa of visas) {
+    pushUnique(visa.slug, visa.updatedAt, "monthly", 0.65);
+  }
+  for (const transport of transports) {
+    pushUnique(transport.slug, transport.updatedAt, "monthly", 0.6);
+  }
+
+  return [...staticRoutes, ...seasonalRoutes, ...dynamicRoutes];
 }
