@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 type Flight = {
   id: string;
@@ -21,9 +21,29 @@ const COUNTRIES_PER_PAGE = 8;
 const FLIGHTS_PER_PAGE = 5;
 
 export function FlightDealsSection({ flights }: { flights: Flight[] }) {
-  // Extract and group all countries sorted by count descending
+  const [searchQuery, setSearchQuery] = useState("");
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+
+  // Filter flights when searching by destination, country, departure airport, or airline
+  const matchingFlights = useMemo(() => {
+    if (!trimmedQuery) return flights;
+    return flights.filter((f) => {
+      const haystack = [
+        f.destination,
+        f.country || "",
+        f.departure || "",
+        f.departureCode || "",
+        f.airline || "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(trimmedQuery);
+    });
+  }, [flights, trimmedQuery]);
+
+  // Extract and group countries from matching flights sorted by count descending
   const allCountries = useMemo(() => {
-    const counts = flights.reduce((acc, flight) => {
+    const counts = matchingFlights.reduce((acc, flight) => {
       const c = flight.country || "Other";
       acc[c] = (acc[c] || 0) + 1;
       return acc;
@@ -32,11 +52,20 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
     return Object.entries(counts)
       .sort((a, b) => b[1] - a[1])
       .map(([country]) => country);
-  }, [flights]);
+  }, [matchingFlights]);
 
   const [countryPage, setCountryPage] = useState(1);
   const [activeCountry, setActiveCountry] = useState(allCountries[0] || "Other");
   const [flightPage, setFlightPage] = useState(1);
+
+  // Reset pagination and active country whenever search query changes
+  useEffect(() => {
+    setCountryPage(1);
+    setFlightPage(1);
+    if (allCountries.length > 0 && !allCountries.includes(activeCountry)) {
+      setActiveCountry(allCountries[0]);
+    }
+  }, [trimmedQuery, allCountries, activeCountry]);
 
   const totalCountryPages = Math.max(
     1,
@@ -47,22 +76,39 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
     countryPage * COUNTRIES_PER_PAGE
   );
 
-  // All flights for the active country
-  const countryFlights = useMemo(() => {
-    return flights.filter((f) => (f.country || "Other") === activeCountry);
-  }, [flights, activeCountry]);
+  // When searching, show all matching deals directly unless user picks a specific country;
+  // when not searching, show deals for the active country.
+  const [selectedCountryDuringSearch, setSelectedCountryDuringSearch] =
+    useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedCountryDuringSearch(null);
+  }, [trimmedQuery]);
+
+  const tableFlights = useMemo(() => {
+    if (trimmedQuery && !selectedCountryDuringSearch) {
+      return matchingFlights;
+    }
+    const targetCountry = selectedCountryDuringSearch || activeCountry;
+    return matchingFlights.filter(
+      (f) => (f.country || "Other") === targetCountry
+    );
+  }, [matchingFlights, trimmedQuery, selectedCountryDuringSearch, activeCountry]);
 
   const totalFlightPages = Math.max(
     1,
-    Math.ceil(countryFlights.length / FLIGHTS_PER_PAGE)
+    Math.ceil(tableFlights.length / FLIGHTS_PER_PAGE)
   );
-  const displayedFlights = countryFlights.slice(
+  const displayedFlights = tableFlights.slice(
     (flightPage - 1) * FLIGHTS_PER_PAGE,
     flightPage * FLIGHTS_PER_PAGE
   );
 
   const handleSelectCountry = (country: string) => {
     setActiveCountry(country);
+    if (trimmedQuery) {
+      setSelectedCountryDuringSearch(country);
+    }
     setFlightPage(1);
   };
 
@@ -72,33 +118,81 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
     const firstOnPage = allCountries[(clamped - 1) * COUNTRIES_PER_PAGE];
     if (firstOnPage) {
       setActiveCountry(firstOnPage);
+      if (trimmedQuery) setSelectedCountryDuringSearch(firstOnPage);
       setFlightPage(1);
     }
   };
 
   if (flights.length === 0) return null;
 
+  const tableHeading =
+    trimmedQuery && !selectedCountryDuringSearch
+      ? `Search Results for "${searchQuery.trim()}" (${tableFlights.length})`
+      : `${selectedCountryDuringSearch || activeCountry} Flight Deals`;
+
   return (
     <section className="py-16 md:py-24 bg-[#f5f0eb]/30 relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-6 lg:px-8 relative z-10">
-        {/* Header Area */}
-        <div className="text-center md:text-left mb-12">
-          <span className="inline-block px-4 py-1.5 rounded-full bg-[#eed6c4]/20 border border-[#eed6c4]/40 text-[#6b4f4f] text-[10px] md:text-[11px] font-extrabold uppercase tracking-[0.2em] mb-4">
-            Special Offers
-          </span>
-          <h2 className="text-3xl md:text-4xl font-heading font-black text-[#483434] mb-3 tracking-tight">
-            Flight Deals From Major UK Airports
-          </h2>
-          <p className="text-slate-600 text-sm md:text-base font-medium max-w-2xl">
-            Looking for cheap flights or last minute deals from London?
-          </p>
+        {/* Header Area + Search Input */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="text-center md:text-left">
+            <span className="inline-block px-4 py-1.5 rounded-full bg-[#eed6c4]/20 border border-[#eed6c4]/40 text-[#6b4f4f] text-[10px] md:text-[11px] font-extrabold uppercase tracking-[0.2em] mb-4">
+              Special Offers
+            </span>
+            <h2 className="text-3xl md:text-4xl font-heading font-black text-[#483434] mb-3 tracking-tight">
+              Flight Deals From Major UK Airports
+            </h2>
+            <p className="text-slate-600 text-sm md:text-base font-medium max-w-2xl">
+              Looking for cheap flights or last minute deals from London?
+            </p>
+          </div>
+
+          {/* Destination / Country / Airport Search */}
+          <div className="w-full md:w-80 lg:w-96 shrink-0">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#6b4f4f] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search destination, country, or airport..."
+                aria-label="Search flight deals by destination, country, or airport"
+                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white border border-[#eed6c4] text-sm text-[#483434] placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#6b4f4f]/30 focus:border-[#6b4f4f] transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear flight search"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-[#483434] hover:bg-[#f5f0eb] transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-col lg:flex-row gap-8 items-start">
           {/* Sidebar / Country Filters (Left Side) */}
           <div className="w-full lg:w-64 flex-shrink-0 flex flex-col gap-2">
+            {trimmedQuery && selectedCountryDuringSearch && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCountryDuringSearch(null);
+                  setFlightPage(1);
+                }}
+                className="w-full flex items-center justify-between px-5 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#fff3e4] text-[#483434] border border-[#eed6c4] hover:bg-[#eed6c4]/40 transition-colors"
+              >
+                <span>All Matching ({matchingFlights.length})</span>
+              </button>
+            )}
+
             {paginatedCountries.map((country) => {
-              const isActive = activeCountry === country;
+              const isActive = trimmedQuery
+                ? selectedCountryDuringSearch === country
+                : activeCountry === country;
               return (
                 <button
                   key={country}
@@ -117,6 +211,12 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
                 </button>
               );
             })}
+
+            {paginatedCountries.length === 0 && (
+              <div className="px-4 py-6 rounded-xl bg-white/70 border border-[#eed6c4]/50 text-center text-xs text-slate-500">
+                No matching countries found.
+              </div>
+            )}
 
             {/* Left / Right Pagination for Countries */}
             {totalCountryPages > 1 && (
@@ -149,7 +249,7 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
           {/* Table Area (Right Side) */}
           <div className="flex-grow w-full bg-white border border-[#eed6c4]/40 rounded-2xl p-8 shadow-sm">
             <h3 className="text-2xl font-heading font-black text-[#382626] mb-6">
-              {activeCountry} Flight Deals
+              {tableHeading}
             </h3>
 
             <div className="overflow-x-auto">
@@ -204,7 +304,9 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
                         colSpan={3}
                         className="py-12 text-center text-slate-500 text-sm"
                       >
-                        No flights currently available for this country.
+                        {trimmedQuery
+                          ? `No flight deals found for "${searchQuery.trim()}". Try another destination, country, or UK airport.`
+                          : "No flights currently available for this country."}
                       </td>
                     </tr>
                   )}
