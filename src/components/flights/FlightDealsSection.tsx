@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 type Flight = {
   id: string;
   airline: string;
+  departure?: string | null;
+  departureCode?: string | null;
   destination: string;
   country: string | null;
   slug: string | null;
@@ -174,7 +176,12 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
                           href={`/v/${flight.slug || flight.id}`}
                           className="text-[#6b4f4f] font-bold text-base hover:text-[#483434] transition-colors block"
                         >
-                          {flight.destination}
+                          <span>{flight.destination}</span>
+                          {flight.departure && (
+                            <span className="block text-xs font-medium text-slate-400 mt-0.5">
+                              from {flight.departure}
+                            </span>
+                          )}
                         </Link>
                       </td>
                       <td className="py-5 text-center text-slate-500 text-sm font-medium">
