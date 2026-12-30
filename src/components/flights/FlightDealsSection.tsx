@@ -57,15 +57,20 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
   const [countryPage, setCountryPage] = useState(1);
   const [activeCountry, setActiveCountry] = useState(allCountries[0] || "Other");
   const [flightPage, setFlightPage] = useState(1);
+  const [selectedCountryDuringSearch, setSelectedCountryDuringSearch] =
+    useState<string | null>(null);
 
-  // Reset pagination and active country whenever search query changes
+  // Reset pagination ONLY when search query changes
   useEffect(() => {
     setCountryPage(1);
     setFlightPage(1);
-    if (allCountries.length > 0 && !allCountries.includes(activeCountry)) {
-      setActiveCountry(allCountries[0]);
+    setSelectedCountryDuringSearch(null);
+    if (allCountries.length > 0) {
+      setActiveCountry((prev) =>
+        allCountries.includes(prev) ? prev : allCountries[0]
+      );
     }
-  }, [trimmedQuery, allCountries, activeCountry]);
+  }, [trimmedQuery, allCountries]);
 
   const totalCountryPages = Math.max(
     1,
@@ -78,12 +83,6 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
 
   // When searching, show all matching deals directly unless user picks a specific country;
   // when not searching, show deals for the active country.
-  const [selectedCountryDuringSearch, setSelectedCountryDuringSearch] =
-    useState<string | null>(null);
-
-  useEffect(() => {
-    setSelectedCountryDuringSearch(null);
-  }, [trimmedQuery]);
 
   const tableFlights = useMemo(() => {
     if (trimmedQuery && !selectedCountryDuringSearch) {
