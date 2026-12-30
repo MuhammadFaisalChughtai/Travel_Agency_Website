@@ -146,28 +146,32 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
             </p>
           </div>
 
-          {/* Destination / Country / Airport Search */}
-          <div className="w-full md:w-80 lg:w-96 shrink-0">
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#6b4f4f] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search destination, country, or airport..."
-                aria-label="Search flight deals by destination, country, or airport"
-                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-white border border-[#eed6c4] text-sm text-[#483434] placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#6b4f4f]/30 focus:border-[#6b4f4f] transition-all"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear flight search"
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-[#483434] hover:bg-[#f5f0eb] transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+          {/* Highlighted Destination / Country / Airport Search */}
+          <div className="w-full md:w-96 lg:w-[420px] shrink-0">
+            <div className="rounded-2xl bg-[#fff3e4] border-2 border-[#6b4f4f]/40 p-1.5 shadow-lg shadow-[#483434]/10 focus-within:border-[#483434] focus-within:ring-4 focus-within:ring-[#eed6c4]/60 transition-all">
+              <div className="relative flex items-center bg-white rounded-xl border border-[#eed6c4]">
+                <span className="ml-2 flex items-center justify-center w-8 h-8 rounded-lg bg-[#483434] text-[#fff3e4] shrink-0">
+                  <Search className="w-4 h-4" />
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search destination, country, or airport..."
+                  aria-label="Search flight deals by destination, country, or airport"
+                  className="w-full px-3 py-3 bg-transparent text-sm font-semibold text-[#382626] placeholder:text-[#6b4f4f]/65 placeholder:font-medium focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear flight search"
+                    className="mr-2 p-1.5 rounded-lg bg-[#f5f0eb] text-[#483434] hover:bg-[#eed6c4] transition-colors shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>

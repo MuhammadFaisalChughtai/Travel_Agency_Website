@@ -82,31 +82,54 @@ export function PaginatedFlightList({
 
   return (
     <div className="flex flex-col items-center w-full">
-      {/* Search Bar for Top Flight Deals */}
-      <div className="w-full max-w-xl mb-8">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#6b4f4f] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search destination, airport, country, or airline (e.g. Jeddah, Dubai, MAN)..."
-            aria-label="Search top flight deals"
-            className="w-full pl-11 pr-10 py-3.5 rounded-full bg-white border border-[#eed6c4] text-sm text-[#483434] placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#6b4f4f]/30 focus:border-[#6b4f4f] transition-all"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="Clear flight search"
-              className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-[#483434] hover:bg-[#f5f0eb] transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+      {/* Highlighted Search Bar for Top Flight Deals */}
+      <div className="w-full max-w-2xl mb-10">
+        <div className="rounded-2xl bg-[#fff3e4] border-2 border-[#6b4f4f]/40 p-2 shadow-lg shadow-[#483434]/10 focus-within:border-[#483434] focus-within:ring-4 focus-within:ring-[#eed6c4]/60 transition-all">
+          <div className="relative flex items-center bg-white rounded-xl border border-[#eed6c4]">
+            <span className="ml-2.5 flex items-center justify-center w-9 h-9 rounded-lg bg-[#483434] text-[#fff3e4] shrink-0">
+              <Search className="w-4 h-4" />
+            </span>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search destination, airport, country, or airline (e.g. Jeddah, Dubai, MAN)..."
+              aria-label="Search top flight deals"
+              className="w-full px-3.5 py-3.5 bg-transparent text-sm sm:text-base font-semibold text-[#382626] placeholder:text-[#6b4f4f]/65 placeholder:font-medium focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear flight search"
+                className="mr-2.5 p-1.5 rounded-lg bg-[#f5f0eb] text-[#483434] hover:bg-[#eed6c4] transition-colors shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2.5 pb-1 px-1">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#6b4f4f] mr-1">
+              Popular:
+            </span>
+            {["Jeddah", "Riyadh", "Dubai", "Islamabad", "Istanbul", "Lagos"].map((city) => (
+              <button
+                key={city}
+                type="button"
+                onClick={() => setSearchQuery(city)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                  searchQuery.toLowerCase() === city.toLowerCase()
+                    ? "bg-[#483434] text-[#fff3e4] border-[#483434]"
+                    : "bg-white text-[#483434] border-[#eed6c4] hover:border-[#6b4f4f] hover:bg-[#f5f0eb]"
+                }`}
+              >
+                {city}
+              </button>
+            ))}
+          </div>
         </div>
         {searchQuery.trim() && (
-          <p className="text-center text-xs text-slate-500 mt-2">
+          <p className="text-center text-xs font-semibold text-[#6b4f4f] mt-2.5">
             {isSearching
               ? "Searching flight deals..."
               : `Found ${totalCount} flight deal${totalCount === 1 ? "" : "s"} for "${searchQuery.trim()}"`}
