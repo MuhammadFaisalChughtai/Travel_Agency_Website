@@ -70,6 +70,18 @@ export default async function Home() {
         orderBy: { createdAt: "desc" },
       });
       allFlights = await prisma.flight.findMany({
+        where: { status: "AVAILABLE" },
+        select: {
+          id: true,
+          airline: true,
+          departure: true,
+          departureCode: true,
+          destination: true,
+          country: true,
+          slug: true,
+          price: true,
+          createdAt: true,
+        },
         orderBy: { createdAt: "desc" },
       });
     }

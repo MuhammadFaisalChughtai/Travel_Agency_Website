@@ -3,6 +3,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { useSiteConfig } from "@/components/SiteProvider";
+import { formatPrice } from "@/lib/siteConfig";
 
 type Flight = {
   id: string;
@@ -13,7 +15,7 @@ type Flight = {
   country: string | null;
   slug: string | null;
   price: number;
-  month: string | null;
+  month?: string | null;
   createdAt: Date;
 };
 
@@ -21,6 +23,7 @@ const COUNTRIES_PER_PAGE = 8;
 const FLIGHTS_PER_PAGE = 5;
 
 export function FlightDealsSection({ flights }: { flights: Flight[] }) {
+  const siteConfig = useSiteConfig();
   const [searchQuery, setSearchQuery] = useState("");
   const trimmedQuery = searchQuery.trim().toLowerCase();
 
@@ -280,9 +283,11 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
                           className="text-[#6b4f4f] font-bold text-base hover:text-[#483434] transition-colors block"
                         >
                           <span>{flight.destination}</span>
-                          {flight.departure && (
+                          {(flight.departure || flight.airline) && (
                             <span className="block text-xs font-medium text-slate-400 mt-0.5">
-                              from {flight.departure}
+                              {flight.departure ? `from ${flight.departure}` : ""}
+                              {flight.departure && flight.airline ? " · " : ""}
+                              {flight.airline ? flight.airline : ""}
                             </span>
                           )}
                         </Link>
@@ -291,12 +296,17 @@ export function FlightDealsSection({ flights }: { flights: Flight[] }) {
                         {new Date(flight.createdAt).toLocaleDateString("en-GB")}
                       </td>
                       <td className="py-5 text-right">
-                        <span className="text-slate-400 text-xs font-bold uppercase tracking-wider mr-1">
-                          fr.
-                        </span>
-                        <span className="font-heading font-black text-xl text-[#382626]">
-                          £{flight.price}
-                        </span>
+                        <Link
+                          href={`/v/${flight.slug || flight.id}`}
+                          className="inline-flex items-baseline gap-1 hover:opacity-80 transition-opacity"
+                        >
+                          <span className="text-slate-400 text-xs font-bold uppercase tracking-wider">
+                            fr.
+                          </span>
+                          <span className="font-heading font-black text-xl text-[#382626]">
+                            {formatPrice(flight.price, siteConfig)}
+                          </span>
+                        </Link>
                       </td>
                     </tr>
                   ))}
