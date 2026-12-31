@@ -11,9 +11,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     headersList.get("x-forwarded-host") || headersList.get("host") || "";
 
   const isRoadToUmrah = host.includes("roadtoumrah");
+  const isTerrificCom = host.includes("terrifictravelltd.com");
   const baseUrl = isRoadToUmrah
     ? "https://roadtoumrah.co.uk"
-    : "https://terrifictravel.co.uk";
+    : isTerrificCom
+      ? "https://terrifictravelltd.com"
+      : "https://terrifictravel.co.uk";
 
   // Static routes specific to each domain
   const routePaths = isRoadToUmrah
@@ -26,6 +29,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         "/umrah",
         "/transport",
         "/visa",
+        "/pay-later",
+        "/book",
       ]
     : [
         "",
@@ -38,6 +43,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         "/umrah",
         "/transport",
         "/visa",
+        "/pay-later",
+        "/book",
       ];
 
   const staticRoutes: MetadataRoute.Sitemap = routePaths.map((route) => ({
@@ -68,6 +75,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Dynamic routes from database
   const [packages, blogs, flights, visas, transports] = await Promise.all([
     prisma.package.findMany({
+      where: isRoadToUmrah
+        ? { type: { in: ["UMRAH", "Cruise_Umrah", "HAJJ"] } }
+        : undefined,
       select: { slug: true, id: true, createdAt: true },
     }),
     prisma.blog.findMany({
@@ -75,7 +85,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
     !isRoadToUmrah
       ? prisma.flight.findMany({
-          where: { slug: { not: null } },
+          where: { status: "AVAILABLE", slug: { not: null } },
           select: { slug: true, createdAt: true },
         })
       : Promise.resolve([]),
@@ -102,8 +112,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     changeFrequency: "weekly" | "monthly",
     priority: number
   ) => {
-    if (!slug) return;
-    const url = `${baseUrl}/v/${slug}`;
+    const cleanSlug = (slug || "").trim();
+    if (!cleanSlug) return;
+    const url = `${baseUrl}/v/${cleanSlug}`;
     if (seenUrls.has(url)) return;
     seenUrls.add(url);
     dynamicRoutes.push({ url, lastModified, changeFrequency, priority });
