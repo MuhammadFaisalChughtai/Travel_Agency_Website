@@ -221,11 +221,8 @@ export function NewYearCountdown() {
           ) : (
             <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 flex-1 min-w-0">
               <div className="min-w-0">
-                <span className="block text-[9px] font-extrabold uppercase tracking-[0.2em] text-[#eed6c4]">
+                <span className="block text-xs sm:text-sm font-heading font-black uppercase tracking-[0.15em] text-[#eed6c4] truncate">
                   New Year 2027 · UK Time
-                </span>
-                <span className="block text-xs font-bold text-white truncate">
-                  Countdown to Midnight
                 </span>
               </div>
 
